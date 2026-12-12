@@ -156,16 +156,25 @@
       padding: 16px;
       margin-bottom: 14px;
     }
-    .stat-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .stat-chip {
-      padding: 5px 10px;
-      border-radius: 8px;
-      background: rgba(63, 185, 80, 0.14);
-      border: 1px solid rgba(63, 185, 80, 0.3);
-      color: var(--green);
-      font-size: 0.83rem;
-      font-weight: 600;
+    .stat-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 6px 20px;
+      margin-top: 10px;
     }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: #12151b;
+      border: 1px solid #222731;
+      font-size: 0.86rem;
+    }
+    .stat-name { color: var(--text); }
+    .stat-val { color: var(--green); font-weight: 700; white-space: nowrap; }
     .eff-tag {
       display: inline-block;
       padding: 2px 7px;
@@ -188,7 +197,7 @@
     <header>
       <div>
         <h1>Hendzn Area Card Collection</h1>
-        <div class="meta">Status Kesiapan Album Collection &amp; Referensi Vending &bull; Live Google Sheets (Snapshot: 2026-12-12 16:28:21)</div>
+        <div class="meta">Status Kesiapan Album Collection &amp; Referensi Vending &bull; Live Google Sheets (Snapshot: 2026-12-12 16:30:06)</div>
       </div>
       <div class="status-row">
         <span id="ownerBadge" class="status-pill owner hidden">Owner Mode (?owner=1)</span>
@@ -372,7 +381,7 @@
       </div>
       <div class="bonus-summary-box">
         <div class="kpi-label">Total Bonus Stat Aktif (All Maps Effect)</div>
-        <div id="bonusStatChips" class="stat-chips">
+        <div id="bonusStatChips" class="stat-list">
           <span class="meta">Centang minimal 1 Area Collection di bawah untuk menjumlahkan bonus statnya.</span>
         </div>
       </div>
@@ -865,7 +874,7 @@
             const isPct = k.endsWith('(%)');
             const label = isPct ? k.slice(0, -4) : k;
             const valStr = `+${v}${isPct ? '%' : ''}`;
-            return `<span class="stat-chip">${esc(label)} <strong>${valStr}</strong></span>`;
+            return `<div class="stat-row"><span class="stat-name">${esc(label)}</span><span class="stat-val">${valStr}</span></div>`;
           }).join('');
         }
 
