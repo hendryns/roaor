@@ -197,7 +197,7 @@
     <header>
       <div>
         <h1>Hendzn Area Card Collection</h1>
-        <div class="meta">Status Kesiapan Album Collection &amp; Referensi Vending &bull; Live Google Sheets (Snapshot: 2026-12-12 16:36:51)</div>
+        <div class="meta">Status Kesiapan Album Collection &amp; Referensi Vending &bull; Live Google Sheets (Snapshot: 2026-12-12 16:45:47)</div>
       </div>
       <div class="status-row">
         <span id="ownerBadge" class="status-pill owner hidden">Owner Mode (?owner=1)</span>
@@ -381,16 +381,39 @@
       </div>
       <div id="bonusStatGroupRow" class="toolbar">
         <div class="filter-group">
-          <button class="pill-btn active" onclick="setBonusGroup('ALL', this)">Semua Stat</button>
-          <button class="pill-btn" onclick="setBonusGroup('BASE', this)">Base Stat (STR/AGI/VIT/INT/DEX/LUK)</button>
-          <button class="pill-btn" onclick="setBonusGroup('ATK', this)">ATK &amp; Melee/Pierce</button>
-          <button class="pill-btn" onclick="setBonusGroup('CRIT', this)">Crit &amp; ASPD</button>
-          <button class="pill-btn" onclick="setBonusGroup('RANGED', this)">Ranged / Long Range</button>
-          <button class="pill-btn" onclick="setBonusGroup('MAGIC', this)">MATK &amp; Cast/Heal</button>
-          <button class="pill-btn" onclick="setBonusGroup('HPSP', this)">HP / SP &amp; Recovery</button>
-          <button class="pill-btn" onclick="setBonusGroup('DEF', this)">DEF / Reduce / Resist</button>
-          <button class="pill-btn" onclick="setBonusGroup('ELEM', this)">Dmg Race/Elem/Size/Boss</button>
-          <button class="pill-btn" onclick="setBonusGroup('WEIGHT', this)">Weight</button>
+          <button class="pill-btn active" onclick="clearBonusStats(this)">Semua</button>
+          <button class="pill-btn" data-stat="STR" onclick="toggleBonusStat('STR', this)">STR</button>
+          <button class="pill-btn" data-stat="AGI" onclick="toggleBonusStat('AGI', this)">AGI</button>
+          <button class="pill-btn" data-stat="VIT" onclick="toggleBonusStat('VIT', this)">VIT</button>
+          <button class="pill-btn" data-stat="INT" onclick="toggleBonusStat('INT', this)">INT</button>
+          <button class="pill-btn" data-stat="DEX" onclick="toggleBonusStat('DEX', this)">DEX</button>
+          <button class="pill-btn" data-stat="LUK" onclick="toggleBonusStat('LUK', this)">LUK</button>
+          <button class="pill-btn" data-stat="ALL_STATUS" onclick="toggleBonusStat('ALL_STATUS', this)">All Status</button>
+          <button class="pill-btn" data-stat="ATK" onclick="toggleBonusStat('ATK', this)">ATK</button>
+          <button class="pill-btn" data-stat="MATK" onclick="toggleBonusStat('MATK', this)">MATK</button>
+          <button class="pill-btn" data-stat="ASPD" onclick="toggleBonusStat('ASPD', this)">ASPD</button>
+          <button class="pill-btn" data-stat="CRIT" onclick="toggleBonusStat('CRIT', this)">Crit</button>
+          <button class="pill-btn" data-stat="CRIT_DMG" onclick="toggleBonusStat('CRIT_DMG', this)">Crit Damage</button>
+          <button class="pill-btn" data-stat="RANGED" onclick="toggleBonusStat('RANGED', this)">Ranged ATK</button>
+          <button class="pill-btn" data-stat="MELEE" onclick="toggleBonusStat('MELEE', this)">Melee Dmg</button>
+          <button class="pill-btn" data-stat="RED_RANGE" onclick="toggleBonusStat('RED_RANGE', this)">Reduce Long Range</button>
+          <button class="pill-btn" data-stat="PIERCE_P" onclick="toggleBonusStat('PIERCE_P', this)">Pierce Phys</button>
+          <button class="pill-btn" data-stat="PIERCE_M" onclick="toggleBonusStat('PIERCE_M', this)">Pierce Magic</button>
+          <button class="pill-btn" data-stat="PVE" onclick="toggleBonusStat('PVE', this)">PvE Final Dmg</button>
+          <button class="pill-btn" data-stat="MAXHP" onclick="toggleBonusStat('MAXHP', this)">MaxHP</button>
+          <button class="pill-btn" data-stat="MAXSP" onclick="toggleBonusStat('MAXSP', this)">MaxSP</button>
+          <button class="pill-btn" data-stat="DEF" onclick="toggleBonusStat('DEF', this)">DEF</button>
+          <button class="pill-btn" data-stat="MDEF" onclick="toggleBonusStat('MDEF', this)">MDEF</button>
+          <button class="pill-btn" data-stat="HIT" onclick="toggleBonusStat('HIT', this)">HIT</button>
+          <button class="pill-btn" data-stat="FLEE" onclick="toggleBonusStat('FLEE', this)">FLEE</button>
+          <button class="pill-btn" data-stat="WEIGHT" onclick="toggleBonusStat('WEIGHT', this)">Weight</button>
+          <button class="pill-btn" data-stat="HEAL" onclick="toggleBonusStat('HEAL', this)">Healing</button>
+          <button class="pill-btn" data-stat="RECOV" onclick="toggleBonusStat('RECOV', this)">HP/SP Recov</button>
+          <button class="pill-btn" data-stat="CAST" onclick="toggleBonusStat('CAST', this)">Cast / Delay</button>
+          <button class="pill-btn" data-stat="BOSS" onclick="toggleBonusStat('BOSS', this)">Boss Dmg</button>
+          <button class="pill-btn" data-stat="ELEM" onclick="toggleBonusStat('ELEM', this)">Dmg Race/Elem/Size</button>
+          <button class="pill-btn" data-stat="REDUCE" onclick="toggleBonusStat('REDUCE', this)">Reduce Dmg</button>
+          <button class="pill-btn" data-stat="RESIST" onclick="toggleBonusStat('RESIST', this)">Resist Status</button>
         </div>
       </div>
       <div class="bonus-summary-box">
@@ -434,7 +457,7 @@
     let statusFilter = 'ALL';
     let stockFilter = 'ALL';
     let garansiFilter = 'NEED';
-    let bonusGroup = 'ALL';
+    let selectedBonusStats = new Set();
     let activeTab = 'albums';
     let albumSort = { key: 'StatusRank', asc: true };
     let cardSort = { key: 'Collection', asc: true };
@@ -610,26 +633,71 @@
       render();
     }
 
-    function setBonusGroup(grp, btn) {
-      bonusGroup = grp;
+    function clearBonusStats(btn) {
+      selectedBonusStats.clear();
       document.querySelectorAll('#bonusStatGroupRow .pill-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       render();
     }
 
-    function matchBonusGroup(effects, grp) {
-      if (grp === 'ALL') return true;
-      const txt = effects.join(' | ').toLowerCase();
-      if (grp === 'BASE') return /(str|agi|vit|int|dex|luk|all status)/.test(txt);
-      if (grp === 'ATK') return /(atk|melee|pierce physical|pve final)/.test(txt) && !/long range atk/.test(txt.replace(/atk \+/g, ''));
-      if (grp === 'CRIT') return /(crit|critical|aspd)/.test(txt);
-      if (grp === 'RANGED') return /(ranged|long range)/.test(txt);
-      if (grp === 'MAGIC') return /(matk|pierce magical|casting|delay after cast|sp consumption|healing|magical damage)/.test(txt);
-      if (grp === 'HPSP') return /(maxhp|maxsp|recovery rate|potion)/.test(txt);
-      if (grp === 'DEF') return /(def|mdef|reduce|reduces|decreases|resistance)/.test(txt);
-      if (grp === 'ELEM') return /(increase damage|physical damage against|boss)/.test(txt);
-      if (grp === 'WEIGHT') return /weight/.test(txt);
+    function toggleBonusStat(stat, btn) {
+      if (selectedBonusStats.has(stat)) {
+        selectedBonusStats.delete(stat);
+        btn.classList.remove('active');
+      } else {
+        selectedBonusStats.add(stat);
+        btn.classList.add('active');
+      }
+      const allBtn = document.querySelector('#bonusStatGroupRow .pill-btn:first-child');
+      if (selectedBonusStats.size === 0) allBtn.classList.add('active');
+      else allBtn.classList.remove('active');
+      render();
+    }
+
+    function matchSingleStat(item, stat) {
+      const keys = Object.keys(item.Stats || {}).map(k => k.toLowerCase());
+      const txt = (item.Effects || []).join(' | ').toLowerCase();
+      if (stat === 'STR') return keys.some(k => k === 'str' || k === 'all status');
+      if (stat === 'AGI') return keys.some(k => k === 'agi' || k === 'all status');
+      if (stat === 'VIT') return keys.some(k => k === 'vit' || k === 'all status');
+      if (stat === 'INT') return keys.some(k => k === 'int' || k === 'all status');
+      if (stat === 'DEX') return keys.some(k => k === 'dex' || k === 'all status');
+      if (stat === 'LUK') return keys.some(k => k === 'luk' || k === 'all status');
+      if (stat === 'ALL_STATUS') return keys.includes('all status');
+      if (stat === 'ATK') return keys.some(k => k === 'atk' || k === 'atk (%)');
+      if (stat === 'MATK') return keys.some(k => k === 'matk' || k === 'matk (%)');
+      if (stat === 'ASPD') return keys.some(k => k.startsWith('aspd'));
+      if (stat === 'CRIT') return keys.includes('crit');
+      if (stat === 'CRIT_DMG') return keys.some(k => k.startsWith('critical damage'));
+      if (stat === 'RANGED') return txt.includes('ranged attack');
+      if (stat === 'MELEE') return txt.includes('melee physical');
+      if (stat === 'RED_RANGE') return txt.includes('long range atk');
+      if (stat === 'PIERCE_P') return txt.includes('pierce physical');
+      if (stat === 'PIERCE_M') return txt.includes('pierce magical');
+      if (stat === 'PVE') return txt.includes('pve final');
+      if (stat === 'MAXHP') return keys.some(k => k === 'maxhp' || k === 'maxhp (%)');
+      if (stat === 'MAXSP') return keys.some(k => k === 'maxsp' || k === 'maxsp (%)');
+      if (stat === 'DEF') return keys.includes('def');
+      if (stat === 'MDEF') return keys.includes('mdef');
+      if (stat === 'HIT') return keys.includes('hit');
+      if (stat === 'FLEE') return keys.includes('flee');
+      if (stat === 'WEIGHT') return keys.includes('weight limit');
+      if (stat === 'HEAL') return txt.includes('healing skill');
+      if (stat === 'RECOV') return txt.includes('recovery rate');
+      if (stat === 'CAST') return /(casting time|delay after cast|sp consumption)/.test(txt);
+      if (stat === 'BOSS') return txt.includes('boss');
+      if (stat === 'ELEM') return /(increase damage to |increase damage fire|against golem)/.test(txt);
+      if (stat === 'REDUCE') return /(reduce damage|reduces damage|decreases magical|decrease magical|decrease damage)/.test(txt);
+      if (stat === 'RESIST') return txt.includes('resistance against');
       return true;
+    }
+
+    function matchBonusGroup(item) {
+      if (selectedBonusStats.size === 0) return true;
+      for (const st of selectedBonusStats) {
+        if (matchSingleStat(item, st)) return true;
+      }
+      return false;
     }
 
     function sortGaransi(key) {
@@ -916,7 +984,7 @@
         }
 
         const filteredBonus = effectsCatalog.filter(e =>
-          matchBonusGroup(e.Effects, bonusGroup) &&
+          matchBonusGroup(e) &&
           (!q || e.Collection.toLowerCase().includes(q) || e.Display_Name.toLowerCase().includes(q) ||
           e.Effects.some(ef => ef.toLowerCase().includes(q)))
         );
