@@ -70,7 +70,7 @@
       padding: 16px;
     }
     .kpi-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
-    .kpi-val { font-size: 1.5rem; font-weight: 700; margin-top: 6px; }
+    .kpi-val { font-size: 1.45rem; font-weight: 700; margin-top: 6px; }
     .kpi-sub { color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
     .green { color: var(--green); }
     .blue { color: var(--blue); }
@@ -147,7 +147,7 @@
     .subtable { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 4px; }
     .subtable th { background: #1a1e26; cursor: default; padding: 7px 10px; }
     .subtable td { padding: 7px 10px; border-bottom: 1px solid #222731; }
-    .missing-txt { color: var(--muted); font-size: 0.82rem; max-width: 360px; }
+    .missing-txt { color: var(--muted); font-size: 0.82rem; max-width: 340px; }
     .hidden { display: none; }
   </style>
 </head>
@@ -158,11 +158,11 @@
     <header>
       <div>
         <h1>Hendzn Area Card Collection</h1>
-        <div class="meta">Pencocokan Stock vs Syarat Album Collection &bull; Live Google Sheets (Snapshot: 2026-12-12 15:28:44)</div>
+        <div class="meta">Stock vs Syarat Album Collection + Catatan Modal Beli &bull; Live Google Sheets (Snapshot: 2026-12-12 15:41:49)</div>
       </div>
       <div class="status-row">
         <span id="syncStatus" class="status-pill">Memuat Google Sheets...</span>
-        <button class="btn-refresh" onclick="fetchLiveSheet()">Refresh Data</button>
+        <button class="btn-refresh" onclick="fetchLiveSheets()">Refresh Data</button>
       </div>
     </header>
 
@@ -187,6 +187,11 @@
         <div id="kpiCards" class="kpi-val">-</div>
         <div id="kpiCardsSub" class="kpi-sub">-</div>
       </div>
+      <div class="kpi">
+        <div class="kpi-label">Modal Beli Tercatat</div>
+        <div id="kpiModal" class="kpi-val amber">-</div>
+        <div id="kpiModalSub" class="kpi-sub">-</div>
+      </div>
     </div>
 
     <div class="toolbar">
@@ -194,6 +199,7 @@
       <div class="tabs">
         <button id="tabAlbumBtn" class="tab-btn active" onclick="switchTab('albums', this)">Status Album</button>
         <button id="tabCardBtn" class="tab-btn" onclick="switchTab('cards', this)">Semua Syarat Kartu</button>
+        <button id="tabStockBtn" class="tab-btn" onclick="switchTab('stock', this)">Modal &amp; Stock Beli</button>
       </div>
     </div>
 
@@ -204,7 +210,15 @@
         <button class="pill-btn" onclick="setStatusFilter('BUYABLE', this)">Bisa Beli di Vending</button>
         <button class="pill-btn" onclick="setStatusFilter('INCOMPLETE', this)">Belum Lengkap</button>
       </div>
-      <span class="meta">Klik baris album untuk melihat rincian kartu &amp; harga vending</span>
+      <span class="meta">Klik baris album untuk melihat rincian kartu, modal beli &amp; harga vending</span>
+    </div>
+
+    <div id="stockFilterRow" class="toolbar hidden">
+      <div class="filter-group">
+        <button class="pill-btn active" onclick="setStockFilter('ALL', this)">Semua Stock</button>
+        <button class="pill-btn" onclick="setStockFilter('PAID', this)">Ada Catatan Harga Beli</button>
+      </div>
+      <span class="meta">Alat bantu patokan harga jual minimum berdasarkan catatan HARGA 1/2 &amp; PCS 1/2</span>
     </div>
 
     <div id="albumsPanel" class="panel">
@@ -216,7 +230,9 @@
               <th onclick="sortAlbums('Status')">Status</th>
               <th onclick="sortAlbums('Progress_Pct')">Progress</th>
               <th class="num" onclick="sortAlbums('Total_Have')">Punya / Need</th>
+              <th class="num" onclick="sortAlbums('Est_Modal_Stok')">Modal Stok</th>
               <th class="num" onclick="sortAlbums('Est_Buy_Cost')">Est. Beli Kurang</th>
+              <th class="num" onclick="sortAlbums('Total_Floor_Cost')">Min. Break-Even</th>
               <th>Kartu Kurang</th>
             </tr>
           </thead>
@@ -233,11 +249,31 @@
               <th onclick="sortCards('Collection')">Area Collection</th>
               <th onclick="sortCards('Card')">Card</th>
               <th class="num" onclick="sortCards('Need')">Need</th>
-              <th class="num" onclick="sortCards('Have')">Saya Punya</th>
+              <th class="num" onclick="sortCards('Have')">Punya</th>
               <th class="num" onclick="sortCards('Missing')">Kurang</th>
+              <th class="num" onclick="sortCards('Avg_Modal')">Modal/Pcs</th>
               <th class="num" onclick="sortCards('Vend_Count')">Vending</th>
               <th class="num" onclick="sortCards('Vend_Min')">Min Vending</th>
-              <th class="num" onclick="sortCards('Vend_Max')">Max Vending</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="stockPanel" class="panel hidden">
+      <div class="table-wrap">
+        <table id="stockTable">
+          <thead>
+            <tr>
+              <th onclick="sortStock('Card')">Card</th>
+              <th onclick="sortStock('Collection')">Collection</th>
+              <th class="num" onclick="sortStock('Punya')">Punya</th>
+              <th class="num" onclick="sortStock('Harga_1')">Beli 1 (Pcs)</th>
+              <th class="num" onclick="sortStock('Harga_2')">Beli 2 (Pcs)</th>
+              <th class="num" onclick="sortStock('Avg_Modal')">Avg Modal/Pcs</th>
+              <th class="num" onclick="sortStock('Vend_Min')">Min Vending</th>
+              <th class="num" onclick="sortStock('Margin_Min')">Selisih vs Vend</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -247,15 +283,20 @@
   </div>
 
   <script>
-    const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/1Ts4zKeVLW9kYKHsd4nkouQLaV7AIo0SEoaSsGNXhP6o/export?format=csv&gid=82685724";
+    const COLL_CSV_URL = "https://docs.google.com/spreadsheets/d/1Ts4zKeVLW9kYKHsd4nkouQLaV7AIo0SEoaSsGNXhP6o/export?format=csv&gid=82685724";
+    const STOCK_CSV_URL = "https://docs.google.com/spreadsheets/d/1Ts4zKeVLW9kYKHsd4nkouQLaV7AIo0SEoaSsGNXhP6o/export?format=csv&gid=65228443";
     let cardsData = [{"Collection": "ABYSSLAKE DUNGEON", "Card": "GREEN FERUS CARD", "Need": 20, "Have": 10, "Vend_Count": 7, "Vend_Min": 750000.0, "Vend_Max": 2000000.0, "Vend_Avg": 1178571.0}, {"Collection": "ABYSSLAKE DUNGEON", "Card": "RED FERUS CARD", "Need": 20, "Have": 120, "Vend_Count": 5, "Vend_Min": 750000.0, "Vend_Max": 1000000.0, "Vend_Avg": 850000.0}, {"Collection": "ABYSSLAKE DUNGEON", "Card": "GOLD ACIDUS CARD", "Need": 20, "Have": 60, "Vend_Count": 4, "Vend_Min": 800000.0, "Vend_Max": 1500000.0, "Vend_Avg": 1000000.0}, {"Collection": "ABYSSLAKE DUNGEON", "Card": "BLUE ACIDUS CARD", "Need": 20, "Have": 0, "Vend_Count": 4, "Vend_Min": 800000.0, "Vend_Max": 1500000.0, "Vend_Avg": 1012500.0}, {"Collection": "ABYSSLAKE DUNGEON", "Card": "ANCIENT MIMIC CARD", "Need": 10, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "AMATSU DUNGEON", "Card": "THE PAPER CARD", "Need": 10, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "AMATSU DUNGEON", "Card": "SHINOBI CARD", "Need": 20, "Have": 0, "Vend_Count": 1, "Vend_Min": 3000000.0, "Vend_Max": 3000000.0, "Vend_Avg": 3000000.0}, {"Collection": "AMATSU DUNGEON", "Card": "MIYABI CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "AMATSU DUNGEON", "Card": "TENGU CARD", "Need": 20, "Have": 20, "Vend_Count": 2, "Vend_Min": 800000.0, "Vend_Max": 1000000.0, "Vend_Avg": 900000.0}, {"Collection": "AMATSU DUNGEON", "Card": "FIRELOCK CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "ANTHELL DUNGEON", "Card": "ANDRE CARD", "Need": 30, "Have": 0, "Vend_Count": 2, "Vend_Min": 750000.0, "Vend_Max": 850000.0, "Vend_Avg": 800000.0}, {"Collection": "ANTHELL DUNGEON", "Card": "ANDRE EGG CARD", "Need": 20, "Have": 50, "Vend_Count": 11, "Vend_Min": 150000.0, "Vend_Max": 700000.0, "Vend_Avg": 459091.0}, {"Collection": "ANTHELL DUNGEON", "Card": "VITATA CARD", "Need": 10, "Have": 10, "Vend_Count": 1, "Vend_Min": 2000000.0, "Vend_Max": 2000000.0, "Vend_Avg": 2000000.0}, {"Collection": "ANTHELL DUNGEON", "Card": "FAMILIAR CARD", "Need": 20, "Have": 50, "Vend_Count": 5, "Vend_Min": 400000.0, "Vend_Max": 1000000.0, "Vend_Avg": 648889.0}, {"Collection": "ANTHELL DUNGEON", "Card": "GIEARTH CARD", "Need": 10, "Have": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "AYOTHAYA DUNGEON", "Card": "LEAF CAT CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "AYOTHAYA DUNGEON", "Card": "KRABEN CARD", "Need": 20, "Have": 0, "Vend_Count": 1, "Vend_Min": 5000000.0, "Vend_Max": 5000000.0, "Vend_Avg": 5000000.0}, {"Collection": "AYOTHAYA DUNGEON", "Card": "TAMRUAN CARD", "Need": 30, "Have": 30, "Vend_Count": 4, "Vend_Min": 750000.0, "Vend_Max": 1000000.0, "Vend_Avg": 887500.0}, {"Collection": "AYOTHAYA DUNGEON", "Card": "KING OF BEETLE CARD", "Need": 10, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "AYOTHAYA DUNGEON", "Card": "WOOTAN FIGHTER CARD", "Need": 10, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "BEACH DUNGEON", "Card": "MEDUSA CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "BEACH DUNGEON", "Card": "STALACTIC GOLEM CARD", "Need": 30, "Have": 30, "Vend_Count": 2, "Vend_Min": 150000.0, "Vend_Max": 150000.0, "Vend_Avg": 150000.0}, {"Collection": "BEACH DUNGEON", "Card": "MEGALITH CARD", "Need": 20, "Have": 0, "Vend_Count": 6, "Vend_Min": 500000.0, "Vend_Max": 3000000.0, "Vend_Avg": 1133333.0}, {"Collection": "BEACH DUNGEON", "Card": "NEREID CARD", "Need": 10, "Have": 10, "Vend_Count": 2, "Vend_Min": 1800000.0, "Vend_Max": 1800000.0, "Vend_Avg": 1800000.0}, {"Collection": "BEACH DUNGEON", "Card": "TRI JOINT CARD", "Need": 10, "Have": 0, "Vend_Count": 5, "Vend_Min": 750000.0, "Vend_Max": 1000000.0, "Vend_Avg": 910000.0}, {"Collection": "BIOLAB 1F DUNGEON", "Card": "EGNIGEM CENIA CARD", "Need": 20, "Have": 0, "Vend_Count": 2, "Vend_Min": 250000.0, "Vend_Max": 1500000.0, "Vend_Avg": 875000.0}, {"Collection": "BIOLAB 1F DUNGEON", "Card": "WICKEBINE TRES CARD", "Need": 20, "Have": 0, "Vend_Count": 1, "Vend_Min": 400000.0, "Vend_Max": 400000.0, "Vend_Avg": 400000.0}, {"Collection": "BIOLAB 1F DUNGEON", "Card": "KAVACH ICARUS CARD", "Need": 20, "Have": 0, "Vend_Count": 2, "Vend_Min": 250000.0, "Vend_Max": 950000.0, "Vend_Avg": 600000.0}, {"Collection": "BIOLAB 1F DUNGEON", "Card": "ERRENDE EBECEE CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "BIOLAB 1F DUNGEON", "Card": "ARMEYER DINZE CARD", "Need": 20, "Have": 0, "Vend_Count": 3, "Vend_Min": 250000.0, "Vend_Max": 1000000.0, "Vend_Avg": 516667.0}, {"Collection": "BIOLAB 3F DUNGEON", "Card": "CECIL DAMON CARD", "Need": 20, "Have": 40, "Vend_Count": 1, "Vend_Min": 1500000.0, "Vend_Max": 1500000.0, "Vend_Avg": 1500000.0}, {"Collection": "BIOLAB 3F DUNGEON", "Card": "SEYREN WINDSOR CARD", "Need": 20, "Have": 0, "Vend_Count": 3, "Vend_Min": 3500000.0, "Vend_Max": 4000000.0, "Vend_Avg": 3666667.0}, {"Collection": "BIOLAB 3F DUNGEON", "Card": "EREMENS GUILE CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "BIOLAB 3F DUNGEON", "Card": "HARWORD CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "BIOLAB 3F DUNGEON", "Card": "MAGALETA CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "BYALAN DUNGEON", "Card": "HYDRA CARD", "Need": 20, "Have": 50, "Vend_Count": 2, "Vend_Min": 777777.0, "Vend_Max": 1000000.0, "Vend_Avg": 888889.0}, {"Collection": "BYALAN DUNGEON", "Card": "THARA FROG CARD", "Need": 20, "Have": 0, "Vend_Count": 5, "Vend_Min": 1250000.0, "Vend_Max": 2000000.0, "Vend_Avg": NaN}, {"Collection": "BYALAN DUNGEON", "Card": "MARC CARD", "Need": 20, "Have": 20, "Vend_Count": 1, "Vend_Min": 2800000.0, "Vend_Max": 2800000.0, "Vend_Avg": 2800000.0}, {"Collection": "BYALAN DUNGEON", "Card": "MARSE CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "BYALAN DUNGEON", "Card": "VADON CARD", "Need": 10, "Have": 40, "Vend_Count": 4, "Vend_Min": 700000.0, "Vend_Max": 1200000.0, "Vend_Avg": 1015278.0}, {"Collection": "CLOCK TOWER DUNGEON", "Card": "PENOMENA CARD", "Need": 30, "Have": 0, "Vend_Count": 2, "Vend_Min": 2500000.0, "Vend_Max": 3000000.0, "Vend_Avg": 2750000.0}, {"Collection": "CLOCK TOWER DUNGEON", "Card": "CRAMP CARD", "Need": 20, "Have": 30, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "CLOCK TOWER DUNGEON", "Card": "PUNK CARD", "Need": 10, "Have": 30, "Vend_Count": 2, "Vend_Min": 500000.0, "Vend_Max": 1250000.0, "Vend_Avg": 875000.0}, {"Collection": "CLOCK TOWER DUNGEON", "Card": "CLOCK CARD", "Need": 10, "Have": 90, "Vend_Count": 3, "Vend_Min": 350000.0, "Vend_Max": 700000.0, "Vend_Avg": 516667.0}, {"Collection": "CLOCK TOWER DUNGEON", "Card": "ALARM CARD", "Need": 20, "Have": 0, "Vend_Count": 3, "Vend_Min": 1000000.0, "Vend_Max": 1500000.0, "Vend_Avg": 1333333.0}, {"Collection": "COMODO FIELD", "Card": "ANOLIAN CARD", "Need": 30, "Have": 40, "Vend_Count": 2, "Vend_Min": 500000.0, "Vend_Max": 700000.0, "Vend_Avg": 600000.0}, {"Collection": "COMODO FIELD", "Card": "FUR SEAL CARD", "Need": 20, "Have": 20, "Vend_Count": 2, "Vend_Min": 2000000.0, "Vend_Max": 2100000.0, "Vend_Avg": 2050000.0}, {"Collection": "COMODO FIELD", "Card": "ALIGATOR CARD", "Need": 20, "Have": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "COMODO FIELD", "Card": "GOBLIN ARCHER CARD", "Need": 10, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "COMODO FIELD", "Card": "KOBOLD ARCHER CARD", "Need": 10, "Have": 10, "Vend_Count": 2, "Vend_Min": 1700000.0, "Vend_Max": 1700000.0, "Vend_Avg": 1700000.0}, {"Collection": "DEWATA FIELD", "Card": "CENDRAWASIH CARD", "Need": 10, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "DEWATA FIELD", "Card": "ARNOLDI CARD", "Need": 30, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "DEWATA FIELD", "Card": "BUTOIJO CARD", "Need": 10, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "DEWATA FIELD", "Card": "KOMODO CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "DEWATA FIELD", "Card": "BANASPATY CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "EINBROCH DUNGEON", "Card": "PITMAN CARD", "Need": 30, "Have": 10, "Vend_Count": 2, "Vend_Min": 1500000.0, "Vend_Max": 1555555.0, "Vend_Avg": 1527778.0}, {"Collection": "EINBROCH DUNGEON", "Card": "NOXIOUS CARD", "Need": 10, "Have": 10, "Vend_Count": 2, "Vend_Min": 3000000.0, "Vend_Max": 3000000.0, "Vend_Avg": 3000000.0}, {"Collection": "EINBROCH DUNGEON", "Card": "WASTE STOVE CARD", "Need": 20, "Have": 20, "Vend_Count": 1, "Vend_Min": 3000000.0, "Vend_Max": 3000000.0, "Vend_Avg": 3000000.0}, {"Collection": "EINBROCH DUNGEON", "Card": "TEDDY BEAR CARD", "Need": 20, "Have": 0, "Vend_Count": 1, "Vend_Min": 2222222.0, "Vend_Max": 2222222.0, "Vend_Avg": 2222222.0}, {"Collection": "EINBROCH DUNGEON", "Card": "MINERAL CARD", "Need": 10, "Have": 40, "Vend_Count": 5, "Vend_Min": 500000.0, "Vend_Max": 1000000.0, "Vend_Avg": 755555.0}, {"Collection": "EINBROCH FIELD", "Card": "METALING CARD", "Need": 20, "Have": 0, "Vend_Count": 1, "Vend_Min": 2000000.0, "Vend_Max": 2000000.0, "Vend_Avg": 2000000.0}, {"Collection": "EINBROCH FIELD", "Card": "PORCELLIO CARD", "Need": 20, "Have": 10, "Vend_Count": 4, "Vend_Min": 1500000.0, "Vend_Max": 2000000.0, "Vend_Avg": 1625000.0}, {"Collection": "EINBROCH FIELD", "Card": "ANOPHELES CARD", "Need": 10, "Have": 10, "Vend_Count": 1, "Vend_Min": 4000000.0, "Vend_Max": 4000000.0, "Vend_Avg": 4000000.0}, {"Collection": "EINBROCH FIELD", "Card": "HOLDEN CARD", "Need": 10, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "EINBROCH FIELD", "Card": "GEOGRAPHER CARD", "Need": 30, "Have": 30, "Vend_Count": 3, "Vend_Min": 890000.0, "Vend_Max": 2222222.0, "Vend_Avg": 1370741.0}, {"Collection": "GEFFEN DUNGEON", "Card": "DEVIRUCHI CARD", "Need": 20, "Have": 0, "Vend_Count": 2, "Vend_Min": 100000.0, "Vend_Max": 120000.0, "Vend_Avg": 110000.0}, {"Collection": "GEFFEN DUNGEON", "Card": "NIGHTMARE CARD", "Need": 30, "Have": 20, "Vend_Count": 5, "Vend_Min": 100000.0, "Vend_Max": 250000.0, "Vend_Avg": 180000.0}, {"Collection": "GEFFEN DUNGEON", "Card": "MARIONETTE CARD", "Need": 20, "Have": 10, "Vend_Count": 5, "Vend_Min": 70000.0, "Vend_Max": 350000.0, "Vend_Avg": 204000.0}, {"Collection": "GEFFEN DUNGEON", "Card": "HUNTER FLY CARD", "Need": 10, "Have": 10, "Vend_Count": 1, "Vend_Min": 1200000.0, "Vend_Max": 1200000.0, "Vend_Avg": 1200000.0}, {"Collection": "GEFFEN DUNGEON", "Card": "JAKK CARD", "Need": 10, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "GEFFEN FIELD", "Card": "DUSTINESS CARD", "Need": 10, "Have": 20, "Vend_Count": 4, "Vend_Min": 850000.0, "Vend_Max": 1750000.0, "Vend_Avg": 1351389.0}, {"Collection": "GEFFEN FIELD", "Card": "WILD ROSE CARD", "Need": 20, "Have": 0, "Vend_Count": 4, "Vend_Min": 1250000.0, "Vend_Max": 1500000.0, "Vend_Avg": 1387500.0}, {"Collection": "GEFFEN FIELD", "Card": "KOBOLD CARD", "Need": 20, "Have": 20, "Vend_Count": 1, "Vend_Min": 3000000.0, "Vend_Max": 3000000.0, "Vend_Avg": 3000000.0}, {"Collection": "GEFFEN FIELD", "Card": "ORC LADY CARD", "Need": 10, "Have": 20, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "GEFFEN FIELD", "Card": "HIGH ORC CARD", "Need": 30, "Have": 70, "Vend_Count": 2, "Vend_Min": 500000.0, "Vend_Max": 555555.0, "Vend_Avg": 527778.0}, {"Collection": "GLASH HEIM", "Card": "WANDERER CARD", "Need": 20, "Have": 20, "Vend_Count": 1, "Vend_Min": 1500000.0, "Vend_Max": 1500000.0, "Vend_Avg": 1500000.0}, {"Collection": "GLASH HEIM", "Card": "RAYDRIC CARD", "Need": 20, "Have": 20, "Vend_Count": 7, "Vend_Min": 200000.0, "Vend_Max": 500000.0, "Vend_Avg": 342857.0}, {"Collection": "GLASH HEIM", "Card": "WRAITH CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "GLASH HEIM", "Card": "ABYSMAL KNIGHT CARD", "Need": 10, "Have": 10, "Vend_Count": 1, "Vend_Min": 4000000.0, "Vend_Max": 4000000.0, "Vend_Avg": 4000000.0}, {"Collection": "GLASH HEIM", "Card": "KHALITZBURG CARD", "Need": 20, "Have": 0, "Vend_Count": 3, "Vend_Min": 1100000.0, "Vend_Max": 1500000.0, "Vend_Avg": 1283333.0}, {"Collection": "GONRYUN DUNGEON", "Card": "BLOODY BUTTERFLY CARD", "Need": 10, "Have": 40, "Vend_Count": 2, "Vend_Min": 1000000.0, "Vend_Max": 2500000.0, "Vend_Avg": 1750000.0}, {"Collection": "GONRYUN DUNGEON", "Card": "ENCHANTED PEACH TREE CARD", "Need": 30, "Have": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "GONRYUN DUNGEON", "Card": "ZIPPER BEAR CARD", "Need": 20, "Have": 10, "Vend_Count": 5, "Vend_Min": 900000.0, "Vend_Max": 2100000.0, "Vend_Avg": 1558000.0}, {"Collection": "GONRYUN DUNGEON", "Card": "EVIL NYMPH CARD", "Need": 10, "Have": 0, "Vend_Count": 4, "Vend_Min": 1500000.0, "Vend_Max": 5555555.0, "Vend_Avg": 2763889.0}, {"Collection": "GONRYUN DUNGEON", "Card": "EVIL CLOUD HERMIT CARD", "Need": 10, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "HUGEL FIELD", "Card": "RED NOVUS CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "HUGEL FIELD", "Card": "YELLOW NOVUS CARD", "Need": 20, "Have": 40, "Vend_Count": 3, "Vend_Min": 1200000.0, "Vend_Max": 2000000.0, "Vend_Avg": 1566667.0}, {"Collection": "HUGEL FIELD", "Card": "BREEZE CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "HUGEL FIELD", "Card": "GROVE CARD", "Need": 20, "Have": 30, "Vend_Count": 1, "Vend_Min": 1800000.0, "Vend_Max": 1800000.0, "Vend_Avg": 1800000.0}, {"Collection": "HUGEL FIELD", "Card": "ANOPHELES CARD", "Need": 20, "Have": 10, "Vend_Count": 1, "Vend_Min": 4000000.0, "Vend_Max": 4000000.0, "Vend_Avg": 4000000.0}, {"Collection": "JUPEROS", "Card": "DIMIK CARD", "Need": 20, "Have": 10, "Vend_Count": 1, "Vend_Min": 3550000.0, "Vend_Max": 3550000.0, "Vend_Avg": 3550000.0}, {"Collection": "JUPEROS", "Card": "VENATU CARD", "Need": 20, "Have": 0, "Vend_Count": 6, "Vend_Min": 100000.0, "Vend_Max": 250000.0, "Vend_Avg": 179167.0}, {"Collection": "JUPEROS", "Card": "APOCALIPS CARD", "Need": 30, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "JUPEROS", "Card": "ARCHDAM CARD", "Need": 10, "Have": 0, "Vend_Count": 2, "Vend_Min": 5000000.0, "Vend_Max": 5000000.0, "Vend_Avg": 5000000.0}, {"Collection": "JUPEROS", "Card": "STEP CARD", "Need": 10, "Have": 0, "Vend_Count": 1, "Vend_Min": 2770000.0, "Vend_Max": 2770000.0, "Vend_Avg": 2770000.0}, {"Collection": "KIEL HYRE", "Card": "ALICE CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "KIEL HYRE", "Card": "ALIZA CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "KIEL HYRE", "Card": "ALICEL CARD", "Need": 20, "Have": 0, "Vend_Count": 2, "Vend_Min": 2500000.0, "Vend_Max": 2500000.0, "Vend_Avg": 2500000.0}, {"Collection": "KIEL HYRE", "Card": "ALIOT CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "KIEL HYRE", "Card": "GRAND PECO CARD", "Need": 10, "Have": 20, "Vend_Count": 3, "Vend_Min": 1800000.0, "Vend_Max": 3500000.0, "Vend_Avg": 2516667.0}, {"Collection": "LABYRINTH MAZE", "Card": "SIDEWINDER CARD", "Need": 20, "Have": 10, "Vend_Count": 8, "Vend_Min": 125000.0, "Vend_Max": 299999.0, "Vend_Avg": 172312.0}, {"Collection": "LABYRINTH MAZE", "Card": "CARAMEL CARD", "Need": 30, "Have": 0, "Vend_Count": 6, "Vend_Min": 1650000.0, "Vend_Max": 2270000.0, "Vend_Avg": 1851667.0}, {"Collection": "LABYRINTH MAZE", "Card": "BIGFOOT CARD", "Need": 10, "Have": 10, "Vend_Count": 3, "Vend_Min": 1000000.0, "Vend_Max": 1500000.0, "Vend_Avg": 1250000.0}, {"Collection": "LABYRINTH MAZE", "Card": "BAPHOMET JR CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "LABYRINTH MAZE", "Card": "ARGOS CARD", "Need": 10, "Have": 40, "Vend_Count": 6, "Vend_Min": 700000.0, "Vend_Max": 2500000.0, "Vend_Avg": NaN}, {"Collection": "LIGHTHAZEN FIELD", "Card": "RAFFLESIA CARD", "Need": 10, "Have": 10, "Vend_Count": 5, "Vend_Min": 1500000.0, "Vend_Max": 3500000.0, "Vend_Avg": NaN}, {"Collection": "LIGHTHAZEN FIELD", "Card": "METALING CARD", "Need": 30, "Have": 0, "Vend_Count": 1, "Vend_Min": 2000000.0, "Vend_Max": 2000000.0, "Vend_Avg": NaN}, {"Collection": "LIGHTHAZEN FIELD", "Card": "HILL WIND CARD", "Need": 10, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "LIGHTHAZEN FIELD", "Card": "STEM WORM CARD", "Need": 30, "Have": 70, "Vend_Count": 1, "Vend_Min": 900000.0, "Vend_Max": 900000.0, "Vend_Avg": NaN}, {"Collection": "LIGHTHAZEN FIELD", "Card": "HOLDEN CARD", "Need": 10, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "LOUYANG DUNGEON", "Card": "ZHU PO LONG CARD", "Need": 10, "Have": 20, "Vend_Count": 1, "Vend_Min": 4000000.0, "Vend_Max": 4000000.0, "Vend_Avg": NaN}, {"Collection": "LOUYANG DUNGEON", "Card": "MI GAO CARD", "Need": 30, "Have": 20, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "LOUYANG DUNGEON", "Card": "JING GUAI CARD", "Need": 20, "Have": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "LOUYANG DUNGEON", "Card": "GRIZZLY CARD", "Need": 20, "Have": 50, "Vend_Count": 2, "Vend_Min": 1000000.0, "Vend_Max": 1050000.0, "Vend_Avg": NaN}, {"Collection": "LOUYANG DUNGEON", "Card": "MAO GUAI CARD", "Need": 10, "Have": 10, "Vend_Count": 2, "Vend_Min": 1100000.0, "Vend_Max": 2000000.0, "Vend_Avg": NaN}, {"Collection": "MAGMA DUNGEON", "Card": "FLYING DELETER CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "MAGMA DUNGEON", "Card": "EARTH DELETER CARD", "Need": 20, "Have": 30, "Vend_Count": 7, "Vend_Min": 100000.0, "Vend_Max": 300000.0, "Vend_Avg": NaN}, {"Collection": "MAGMA DUNGEON", "Card": "NIGHTMARE TERROR CARD", "Need": 10, "Have": 20, "Vend_Count": 3, "Vend_Min": 100000.0, "Vend_Max": 150000.0, "Vend_Avg": NaN}, {"Collection": "MAGMA DUNGEON", "Card": "LAVA GOLEM CARD", "Need": 20, "Have": 0, "Vend_Count": 1, "Vend_Min": 7000002.0, "Vend_Max": 7000002.0, "Vend_Avg": NaN}, {"Collection": "MAGMA DUNGEON", "Card": "KAHO CARD", "Need": 20, "Have": 20, "Vend_Count": 5, "Vend_Min": 800000.0, "Vend_Max": 2000000.0, "Vend_Avg": NaN}, {"Collection": "MJOLNIR DUNGEON", "Card": "MARTIN CARD", "Need": 30, "Have": 0, "Vend_Count": 1, "Vend_Min": 3000000.0, "Vend_Max": 3000000.0, "Vend_Avg": NaN}, {"Collection": "MJOLNIR DUNGEON", "Card": "SKEL WORKER CARD", "Need": 20, "Have": 40, "Vend_Count": 3, "Vend_Min": 1250000.0, "Vend_Max": 1500000.0, "Vend_Avg": NaN}, {"Collection": "MJOLNIR DUNGEON", "Card": "MYST CARD", "Need": 10, "Have": 30, "Vend_Count": 2, "Vend_Min": 1300000.0, "Vend_Max": 2500000.0, "Vend_Avg": NaN}, {"Collection": "MJOLNIR DUNGEON", "Card": "TAROU CARD", "Need": 20, "Have": 40, "Vend_Count": 2, "Vend_Min": 400000.0, "Vend_Max": 750000.0, "Vend_Avg": NaN}, {"Collection": "MJOLNIR DUNGEON", "Card": "DRAINLIAR CARD", "Need": 10, "Have": 60, "Vend_Count": 7, "Vend_Min": 600000.0, "Vend_Max": 1250000.0, "Vend_Avg": NaN}, {"Collection": "MJOLNIR FIELD", "Card": "ARGIOPE CARD", "Need": 30, "Have": 30, "Vend_Count": 4, "Vend_Min": 1500000.0, "Vend_Max": 1900000.0, "Vend_Avg": NaN}, {"Collection": "MJOLNIR FIELD", "Card": "MANDRAGORA CARD", "Need": 20, "Have": 40, "Vend_Count": 8, "Vend_Min": 700000.0, "Vend_Max": 1500000.0, "Vend_Avg": NaN}, {"Collection": "MJOLNIR FIELD", "Card": "MANTIS CARD", "Need": 20, "Have": 20, "Vend_Count": 4, "Vend_Min": 1000000.0, "Vend_Max": 1350000.0, "Vend_Avg": NaN}, {"Collection": "MJOLNIR FIELD", "Card": "FLORA CARD", "Need": 10, "Have": 20, "Vend_Count": 4, "Vend_Min": 1500000.0, "Vend_Max": 2500000.0, "Vend_Avg": NaN}, {"Collection": "MJOLNIR FIELD", "Card": "CHONCHON CARD", "Need": 10, "Have": 40, "Vend_Count": 15, "Vend_Min": 200000.0, "Vend_Max": 750000.0, "Vend_Avg": NaN}, {"Collection": "MORROC FIELD", "Card": "PECOPECO EGG CARD", "Need": 10, "Have": 30, "Vend_Count": 1, "Vend_Min": 2000000.0, "Vend_Max": 2000000.0, "Vend_Avg": NaN}, {"Collection": "MORROC FIELD", "Card": "DESERT WOLF CARD", "Need": 20, "Have": 50, "Vend_Count": 2, "Vend_Min": 1000000.0, "Vend_Max": 1500000.0, "Vend_Avg": NaN}, {"Collection": "MORROC FIELD", "Card": "MUKA CARD", "Need": 20, "Have": 20, "Vend_Count": 2, "Vend_Min": 1200000.0, "Vend_Max": 1800000.0, "Vend_Avg": NaN}, {"Collection": "MORROC FIELD", "Card": "SCORPION CARD", "Need": 10, "Have": 40, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "MORROC FIELD", "Card": "SANDMAN CARD", "Need": 30, "Have": 40, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "NIFLHEIM FIELD", "Card": "BLOODY MURDERER CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "NIFLHEIM FIELD", "Card": "DULLAHAN CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "NIFLHEIM FIELD", "Card": "DISGUISE CARD", "Need": 10, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "NIFLHEIM FIELD", "Card": "LOLI RURI CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "NIFLHEIM FIELD", "Card": "GIBBET CARD", "Need": 20, "Have": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "ORC DUNGEON", "Card": "ORC ZOMBIE CARD", "Need": 20, "Have": 30, "Vend_Count": 6, "Vend_Min": 1022222.0, "Vend_Max": 1900000.0, "Vend_Avg": NaN}, {"Collection": "ORC DUNGEON", "Card": "ORC SKELETON CARD", "Need": 20, "Have": 30, "Vend_Count": 6, "Vend_Min": 900000.0, "Vend_Max": 2000000.0, "Vend_Avg": NaN}, {"Collection": "ORC DUNGEON", "Card": "ZENORC CARD", "Need": 30, "Have": 30, "Vend_Count": 2, "Vend_Min": 1700000.0, "Vend_Max": 2000000.0, "Vend_Avg": NaN}, {"Collection": "ORC DUNGEON", "Card": "STEEL CHONCHON CARD", "Need": 10, "Have": 10, "Vend_Count": 4, "Vend_Min": 450000.0, "Vend_Max": 1250000.0, "Vend_Avg": NaN}, {"Collection": "ORC DUNGEON", "Card": "ORC ARCHER CARD", "Need": 10, "Have": 50, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "PAYON FIELD", "Card": "FABRE CARD", "Need": 10, "Have": 40, "Vend_Count": 2, "Vend_Min": 450000.0, "Vend_Max": 1250000.0, "Vend_Avg": NaN}, {"Collection": "PAYON FIELD", "Card": "WOLF CARD", "Need": 20, "Have": 0, "Vend_Count": 6, "Vend_Min": 200000.0, "Vend_Max": 500000.0, "Vend_Avg": NaN}, {"Collection": "PAYON FIELD", "Card": "ELDER WILLOW CARD", "Need": 10, "Have": 30, "Vend_Count": 3, "Vend_Min": 500000.0, "Vend_Max": 900000.0, "Vend_Avg": NaN}, {"Collection": "PAYON FIELD", "Card": "WILLOW CARD", "Need": 30, "Have": 30, "Vend_Count": 13, "Vend_Min": 250000.0, "Vend_Max": 1000000.0, "Vend_Avg": NaN}, {"Collection": "PAYON FIELD", "Card": "EGGYRA CARD", "Need": 20, "Have": 0, "Vend_Count": 6, "Vend_Min": 1400000.0, "Vend_Max": 2500000.0, "Vend_Avg": 1900000.0}, {"Collection": "PAYON DUNGEON", "Card": "ARCHER SKELETON CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "PAYON DUNGEON", "Card": "SOLDIER SKELETON CARD", "Need": 20, "Have": 10, "Vend_Count": 6, "Vend_Min": 1350000.0, "Vend_Max": 2500000.0, "Vend_Avg": 1808333.0}, {"Collection": "PAYON DUNGEON", "Card": "SOHEE CARD", "Need": 20, "Have": 20, "Vend_Count": 5, "Vend_Min": 1000000.0, "Vend_Max": 1500000.0, "Vend_Avg": 1260000.0}, {"Collection": "PAYON DUNGEON", "Card": "NINE TAIL CARD", "Need": 10, "Have": 0, "Vend_Count": 1, "Vend_Min": 3000000.0, "Vend_Max": 3000000.0, "Vend_Avg": 3000000.0}, {"Collection": "PAYON DUNGEON", "Card": "SKELETON CARD", "Need": 20, "Have": 60, "Vend_Count": 5, "Vend_Min": 700000.0, "Vend_Max": 2222222.0, "Vend_Avg": 1144444.0}, {"Collection": "PRONTERA CULVERT", "Card": "PLANKTON CARD", "Need": 10, "Have": 20, "Vend_Count": 2, "Vend_Min": 750000.0, "Vend_Max": 800000.0, "Vend_Avg": 775000.0}, {"Collection": "PRONTERA CULVERT", "Card": "MALE THIEFBUG CARD", "Need": 20, "Have": 10, "Vend_Count": 3, "Vend_Min": 1400000.0, "Vend_Max": 3000000.0, "Vend_Avg": 1966667.0}, {"Collection": "PRONTERA CULVERT", "Card": "THIEF BUG CARD", "Need": 20, "Have": 60, "Vend_Count": 6, "Vend_Min": 500000.0, "Vend_Max": 750000.0, "Vend_Avg": 566667.0}, {"Collection": "PRONTERA CULVERT", "Card": "FEMALE THIEFBUG CARD", "Need": 20, "Have": 20, "Vend_Count": 6, "Vend_Min": 500000.0, "Vend_Max": 3000000.0, "Vend_Avg": 1233333.0}, {"Collection": "PRONTERA CULVERT", "Card": "THIEFBUG EGG CARD", "Need": 20, "Have": 30, "Vend_Count": 9, "Vend_Min": 400000.0, "Vend_Max": 1500000.0, "Vend_Avg": 617284.0}, {"Collection": "PRONTERA FIELD", "Card": "ROCKER CARD", "Need": 20, "Have": 30, "Vend_Count": 5, "Vend_Min": 500000.0, "Vend_Max": 1000000.0, "Vend_Avg": 620000.0}, {"Collection": "PRONTERA FIELD", "Card": "DROPS CARD", "Need": 20, "Have": 30, "Vend_Count": 11, "Vend_Min": 300000.0, "Vend_Max": 1000000.0, "Vend_Avg": 564141.0}, {"Collection": "PRONTERA FIELD", "Card": "CONDOR CARD", "Need": 20, "Have": 10, "Vend_Count": 1, "Vend_Min": 500000.0, "Vend_Max": 500000.0, "Vend_Avg": 500000.0}, {"Collection": "PRONTERA FIELD", "Card": "PUPA CARD", "Need": 10, "Have": 10, "Vend_Count": 2, "Vend_Min": 777777.0, "Vend_Max": 900000.0, "Vend_Avg": 838889.0}, {"Collection": "PRONTERA FIELD", "Card": "LUNATIC CARD", "Need": 20, "Have": 20, "Vend_Count": 7, "Vend_Min": 399999.0, "Vend_Max": 555555.0, "Vend_Avg": 479365.0}, {"Collection": "PYRAMID DUNGEON", "Card": "ISIS CARD", "Need": 20, "Have": 20, "Vend_Count": 6, "Vend_Min": 1000000.0, "Vend_Max": 2000000.0, "Vend_Avg": 1408333.0}, {"Collection": "PYRAMID DUNGEON", "Card": "MUMMY CARD", "Need": 30, "Have": 10, "Vend_Count": 2, "Vend_Min": 1500000.0, "Vend_Max": 1500000.0, "Vend_Avg": 1500000.0}, {"Collection": "PYRAMID DUNGEON", "Card": "VERIT CARD", "Need": 10, "Have": 20, "Vend_Count": 2, "Vend_Min": 999999.0, "Vend_Max": 2290000.0, "Vend_Avg": 1645000.0}, {"Collection": "PYRAMID DUNGEON", "Card": "ANCIENT MUMMY CARD", "Need": 10, "Have": 10, "Vend_Count": 2, "Vend_Min": 1200000.0, "Vend_Max": 1500000.0, "Vend_Avg": 1350000.0}, {"Collection": "PYRAMID DUNGEON", "Card": "MATYR CARD", "Need": 20, "Have": 20, "Vend_Count": 5, "Vend_Min": 200000.0, "Vend_Max": 750000.0, "Vend_Avg": 463000.0}, {"Collection": "SPHINX DUNGEON", "Card": "PASANA CARD", "Need": 30, "Have": 0, "Vend_Count": 6, "Vend_Min": 52000.0, "Vend_Max": 100000.0, "Vend_Avg": 70917.0}, {"Collection": "SPHINX DUNGEON", "Card": "REQUIEM CARD", "Need": 10, "Have": 0, "Vend_Count": 4, "Vend_Min": 499999.0, "Vend_Max": 999999.0, "Vend_Avg": 749999.0}, {"Collection": "SPHINX DUNGEON", "Card": "MINOROUS CARD", "Need": 20, "Have": 0, "Vend_Count": 2, "Vend_Min": 1350000.0, "Vend_Max": 2000000.0, "Vend_Avg": 1675000.0}, {"Collection": "SPHINX DUNGEON", "Card": "ZEROM CARD", "Need": 10, "Have": 10, "Vend_Count": 1, "Vend_Min": 2000000.0, "Vend_Max": 2000000.0, "Vend_Avg": 2000000.0}, {"Collection": "SPHINX DUNGEON", "Card": "MARDUK CARD", "Need": 20, "Have": 10, "Vend_Count": 2, "Vend_Min": 1700000.0, "Vend_Max": 1999999.0, "Vend_Avg": 1850000.0}, {"Collection": "SUNKEN SHIP", "Card": "PIRATE SKEL CARD", "Need": 30, "Have": 0, "Vend_Count": 5, "Vend_Min": 2000000.0, "Vend_Max": 3000000.0, "Vend_Avg": 2302444.0}, {"Collection": "SUNKEN SHIP", "Card": "POISON SPORE CARD", "Need": 20, "Have": 0, "Vend_Count": 5, "Vend_Min": 450000.0, "Vend_Max": 1500000.0, "Vend_Avg": 1000000.0}, {"Collection": "SUNKEN SHIP", "Card": "WHISPER CARD", "Need": 20, "Have": 30, "Vend_Count": 1, "Vend_Min": 500000.0, "Vend_Max": 500000.0, "Vend_Avg": 500000.0}, {"Collection": "SUNKEN SHIP", "Card": "MIMIC CARD", "Need": 10, "Have": 10, "Vend_Count": 4, "Vend_Min": 800000.0, "Vend_Max": 1500000.0, "Vend_Avg": 1025000.0}, {"Collection": "SUNKEN SHIP", "Card": "KUKRE CARD", "Need": 10, "Have": 30, "Vend_Count": 6, "Vend_Min": 1300000.0, "Vend_Max": 2500000.0, "Vend_Avg": 1616667.0}, {"Collection": "TOY FACTORY", "Card": "COOKIE CARD", "Need": 20, "Have": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "TOY FACTORY", "Card": "CHRISTMAS COOKIE CARD", "Need": 20, "Have": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "TOY FACTORY", "Card": "MYST CASE CARD", "Need": 30, "Have": 30, "Vend_Count": 2, "Vend_Min": 270000.0, "Vend_Max": 280000.0, "Vend_Avg": 275000.0}, {"Collection": "TOY FACTORY", "Card": "CRUISER CARD", "Need": 10, "Have": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "TOY FACTORY", "Card": "MARIN CARD", "Need": 10, "Have": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "TURTLE DUNGEON", "Card": "DRAGON TAIL CARD", "Need": 20, "Have": 20, "Vend_Count": 6, "Vend_Min": 888888.0, "Vend_Max": 2000000.0, "Vend_Avg": NaN}, {"Collection": "TURTLE DUNGEON", "Card": "SPRING RABBIT CARD", "Need": 20, "Have": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "TURTLE DUNGEON", "Card": "FREEZER CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "TURTLE DUNGEON", "Card": "ASSAULTER CARD", "Need": 10, "Have": 40, "Vend_Count": 3, "Vend_Min": 888888.0, "Vend_Max": 3500000.0, "Vend_Avg": NaN}, {"Collection": "TURTLE DUNGEON", "Card": "PERMETER CARD", "Need": 20, "Have": 0, "Vend_Count": 1, "Vend_Min": 2000000.0, "Vend_Max": 2000000.0, "Vend_Avg": NaN}, {"Collection": "UMBALA", "Card": "KING OF BEETLE CARD", "Need": 10, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "UMBALA", "Card": "STONE SHOOTER CARD", "Need": 10, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "UMBALA", "Card": "DRYAD CARD", "Need": 20, "Have": 0, "Vend_Count": 2, "Vend_Min": 625000.0, "Vend_Max": 2500000.0, "Vend_Avg": NaN}, {"Collection": "UMBALA", "Card": "WOOTAN FIGHTER CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "UMBALA", "Card": "PARASITE CARD", "Need": 30, "Have": 10, "Vend_Count": 5, "Vend_Min": 1500000.0, "Vend_Max": 2000000.0, "Vend_Avg": NaN}, {"Collection": "YUNO FIELD", "Card": "GRAND PECO CARD", "Need": 10, "Have": 20, "Vend_Count": 3, "Vend_Min": 1800000.0, "Vend_Max": 3500000.0, "Vend_Avg": NaN}, {"Collection": "YUNO FIELD", "Card": "DEMON PUNGUS CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "YUNO FIELD", "Card": "SLEEPER CARD", "Need": 30, "Have": 0, "Vend_Count": 2, "Vend_Min": 150000.0, "Vend_Max": 250000.0, "Vend_Avg": NaN}, {"Collection": "YUNO FIELD", "Card": "HARPY CARD", "Need": 10, "Have": 10, "Vend_Count": 1, "Vend_Min": 2500000.0, "Vend_Max": 2500000.0, "Vend_Avg": NaN}, {"Collection": "YUNO FIELD", "Card": "GOAT CARD", "Need": 20, "Have": 30, "Vend_Count": 1, "Vend_Min": 1111111.0, "Vend_Max": 1111111.0, "Vend_Avg": NaN}, {"Collection": "BYALAN F6", "Card": "SEDORA CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "BYALAN F6", "Card": "SROPHO CARD", "Need": 20, "Have": 20, "Vend_Count": 2, "Vend_Min": 500000.0, "Vend_Max": 500000.0, "Vend_Avg": NaN}, {"Collection": "BYALAN F6", "Card": "POT DOFFLE CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "BYALAN F6", "Card": "KING DRAMOH CARD", "Need": 20, "Have": 0, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Vend_Avg": NaN}, {"Collection": "BYALAN F6", "Card": "STROUF CARD", "Need": 10, "Have": 0, "Vend_Count": 3, "Vend_Min": 2000000.0, "Vend_Max": 3500000.0, "Vend_Avg": NaN}];
+    let stockData = [{"Collection": "GLASH HEIM", "Card": "ABYSMAL KNIGHT CARD", "Punya": 10, "Vend_Count": 1, "Vend_Min": 4000000.0, "Vend_Max": 4000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "COMODO FIELD", "Card": "ALIGATOR CARD", "Punya": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "PYRAMID DUNGEON", "Card": "ANCIENT MUMMY CARD", "Punya": 10, "Vend_Count": 2, "Vend_Min": 1200000.0, "Vend_Max": 1500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "ANTHELL DUNGEON", "Card": "ANDRE EGG CARD", "Punya": 50, "Vend_Count": 11, "Vend_Min": 150000.0, "Vend_Max": 700000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "COMODO FIELD", "Card": "ANOLIAN CARD", "Punya": 40, "Vend_Count": 2, "Vend_Min": 500000.0, "Vend_Max": 700000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "EINBROCH FIELD", "Card": "ANOPHELES CARD", "Punya": 10, "Vend_Count": 1, "Vend_Min": 4000000.0, "Vend_Max": 4000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "MJOLNIR FIELD", "Card": "ARGIOPE CARD", "Punya": 30, "Vend_Count": 4, "Vend_Min": 1500000.0, "Vend_Max": 1900000.0, "Harga_1": 1300000.0, "Pcs_1": 10, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 10, "Total_Modal": 13000000, "Avg_Modal": 1300000.0}, {"Collection": "LABYRINTH MAZE", "Card": "ARGOS CARD", "Punya": 40, "Vend_Count": 6, "Vend_Min": 700000.0, "Vend_Max": 2500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "TURTLE DUNGEON", "Card": "ASSAULTER CARD", "Punya": 40, "Vend_Count": 3, "Vend_Min": 888888.0, "Vend_Max": 3500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "BABY LEOPARD CARD", "Punya": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "LABYRINTH MAZE", "Card": "BIGFOOT CARD", "Punya": 10, "Vend_Count": 3, "Vend_Min": 1000000.0, "Vend_Max": 1500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "GONRYUN DUNGEON", "Card": "BLOODY BUTTERFLY CARD", "Punya": 40, "Vend_Count": 2, "Vend_Min": 1000000.0, "Vend_Max": 2500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "BRILIGHT CARD", "Punya": 20, "Vend_Count": 2, "Vend_Min": 100000.0, "Vend_Max": 200000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "MJOLNIR FIELD", "Card": "CHONCHON CARD", "Punya": 40, "Vend_Count": 15, "Vend_Min": 200000.0, "Vend_Max": 750000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "TOY FACTORY", "Card": "CHRISTMAS COOKIE CARD", "Punya": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "CLOCK TOWER DUNGEON", "Card": "CLOCK CARD", "Punya": 90, "Vend_Count": 3, "Vend_Min": 350000.0, "Vend_Max": 700000.0, "Harga_1": 200000.0, "Pcs_1": 20, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 20, "Total_Modal": 4000000, "Avg_Modal": 200000.0}, {"Collection": "PRONTERA FIELD", "Card": "CONDOR CARD", "Punya": 10, "Vend_Count": 1, "Vend_Min": 500000.0, "Vend_Max": 500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "TOY FACTORY", "Card": "COOKIE CARD", "Punya": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "CORNUTUS CARD", "Punya": 20, "Vend_Count": 1, "Vend_Min": 200000.0, "Vend_Max": 200000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "CLOCK TOWER DUNGEON", "Card": "CRAMP CARD", "Punya": 30, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "CREAMY CARD", "Punya": 10, "Vend_Count": 4, "Vend_Min": 1300000.0, "Vend_Max": 2000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "MORROC FIELD", "Card": "DESERT WOLF CARD", "Punya": 50, "Vend_Count": 2, "Vend_Min": 1000000.0, "Vend_Max": 1500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "JUPEROS", "Card": "DIMIK CARD", "Punya": 10, "Vend_Count": 1, "Vend_Min": 3550000.0, "Vend_Max": 3550000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "TURTLE DUNGEON", "Card": "DRAGON TAIL CARD", "Punya": 20, "Vend_Count": 6, "Vend_Min": 888888.0, "Vend_Max": 2000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "DRILLER CARD", "Punya": 60, "Vend_Count": 1, "Vend_Min": 1000000.0, "Vend_Max": 1000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "PRONTERA FIELD", "Card": "DROPS CARD", "Punya": 30, "Vend_Count": 11, "Vend_Min": 300000.0, "Vend_Max": 1000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "GEFFEN FIELD", "Card": "DUSTINESS CARD", "Punya": 20, "Vend_Count": 4, "Vend_Min": 850000.0, "Vend_Max": 1750000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "MAGMA DUNGEON", "Card": "EARTH DELETER CARD", "Punya": 30, "Vend_Count": 7, "Vend_Min": 100000.0, "Vend_Max": 300000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "EARTH PETITE CARD", "Punya": 40, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "PAYON FIELD", "Card": "ELDER WILLOW CARD", "Punya": 30, "Vend_Count": 3, "Vend_Min": 500000.0, "Vend_Max": 900000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "GONRYUN DUNGEON", "Card": "ENCHANTED PEACH TREE CARD", "Punya": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "EXPLOSION CARD", "Punya": 10, "Vend_Count": 1, "Vend_Min": 255555.0, "Vend_Max": 255555.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "PAYON FIELD", "Card": "FABRE CARD", "Punya": 40, "Vend_Count": 2, "Vend_Min": 450000.0, "Vend_Max": 1250000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "ANTHELL DUNGEON", "Card": "FAMILIAR CARD", "Punya": 50, "Vend_Count": 5, "Vend_Min": 400000.0, "Vend_Max": 1000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "PRONTERA CULVERT", "Card": "FEMALE THIEFBUG CARD", "Punya": 20, "Vend_Count": 6, "Vend_Min": 500000.0, "Vend_Max": 3000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "FIRELOCK SOLDIER CARD", "Punya": 10, "Vend_Count": 5, "Vend_Min": 750000.0, "Vend_Max": 1500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "MJOLNIR FIELD", "Card": "FLORA CARD", "Punya": 20, "Vend_Count": 4, "Vend_Min": 1500000.0, "Vend_Max": 2500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "COMODO FIELD", "Card": "FUR SEAL CARD", "Punya": 20, "Vend_Count": 2, "Vend_Min": 2000000.0, "Vend_Max": 2100000.0, "Harga_1": 1500000.0, "Pcs_1": 10, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 10, "Total_Modal": 15000000, "Avg_Modal": 1500000.0}, {"Collection": "EINBROCH FIELD", "Card": "GEOGRAPHER CARD", "Punya": 30, "Vend_Count": 3, "Vend_Min": 890000.0, "Vend_Max": 2222222.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "NIFLHEIM FIELD", "Card": "GIBBET CARD", "Punya": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "ANTHELL DUNGEON", "Card": "GIEARTH CARD", "Punya": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "GIG CARD", "Punya": 20, "Vend_Count": 2, "Vend_Min": 100000.0, "Vend_Max": 400000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "YUNO FIELD", "Card": "GOAT CARD", "Punya": 30, "Vend_Count": 1, "Vend_Min": 1111111.0, "Vend_Max": 1111111.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "ABYSSLAKE DUNGEON", "Card": "GOLD ACIDUS CARD", "Punya": 60, "Vend_Count": 4, "Vend_Min": 800000.0, "Vend_Max": 1500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "KIEL HYRE", "Card": "GRAND PECO CARD", "Punya": 20, "Vend_Count": 3, "Vend_Min": 1800000.0, "Vend_Max": 3500000.0, "Harga_1": 1500000.0, "Pcs_1": 10, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 10, "Total_Modal": 15000000, "Avg_Modal": 1500000.0}, {"Collection": "ABYSSLAKE DUNGEON", "Card": "GREEN FERUS CARD", "Punya": 10, "Vend_Count": 7, "Vend_Min": 750000.0, "Vend_Max": 2000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "LOUYANG DUNGEON", "Card": "GRIZZLY CARD", "Punya": 50, "Vend_Count": 2, "Vend_Min": 1000000.0, "Vend_Max": 1050000.0, "Harga_1": 450000.0, "Pcs_1": 10, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 10, "Total_Modal": 4500000, "Avg_Modal": 450000.0}, {"Collection": "HUGEL FIELD", "Card": "GROVE CARD", "Punya": 30, "Vend_Count": 1, "Vend_Min": 1800000.0, "Vend_Max": 1800000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "YUNO FIELD", "Card": "HARPY CARD", "Punya": 10, "Vend_Count": 1, "Vend_Min": 2500000.0, "Vend_Max": 2500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "HEATER CARD", "Punya": 10, "Vend_Count": 2, "Vend_Min": 450000.0, "Vend_Max": 550000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "GEFFEN FIELD", "Card": "HIGH ORC CARD", "Punya": 70, "Vend_Count": 2, "Vend_Min": 500000.0, "Vend_Max": 555555.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "HORN CARD", "Punya": 20, "Vend_Count": 3, "Vend_Min": 300000.0, "Vend_Max": 1200000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "HORNET CARD", "Punya": 30, "Vend_Count": 1, "Vend_Min": 700000.0, "Vend_Max": 700000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "HORONG CARD", "Punya": 30, "Vend_Count": 3, "Vend_Min": 700000.0, "Vend_Max": 1000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "GEFFEN DUNGEON", "Card": "HUNTER FLY CARD", "Punya": 10, "Vend_Count": 1, "Vend_Min": 1200000.0, "Vend_Max": 1200000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "BYALAN DUNGEON", "Card": "HYDRA CARD", "Punya": 50, "Vend_Count": 2, "Vend_Min": 777777.0, "Vend_Max": 1000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "PYRAMID DUNGEON", "Card": "ISIS CARD", "Punya": 20, "Vend_Count": 6, "Vend_Min": 1000000.0, "Vend_Max": 2000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "LOUYANG DUNGEON", "Card": "JING GUAI CARD", "Punya": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "MAGMA DUNGEON", "Card": "KAHO CARD", "Punya": 20, "Vend_Count": 5, "Vend_Min": 800000.0, "Vend_Max": 2000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "COMODO FIELD", "Card": "KOBOLD ARCHER CARD", "Punya": 10, "Vend_Count": 2, "Vend_Min": 1700000.0, "Vend_Max": 1700000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "GEFFEN FIELD", "Card": "KOBOLD CARD", "Punya": 20, "Vend_Count": 1, "Vend_Min": 3000000.0, "Vend_Max": 3000000.0, "Harga_1": 1500000.0, "Pcs_1": 10, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 10, "Total_Modal": 15000000, "Avg_Modal": 1500000.0}, {"Collection": "SUNKEN SHIP", "Card": "KUKRE CARD", "Punya": 30, "Vend_Count": 6, "Vend_Min": 1300000.0, "Vend_Max": 2500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "PRONTERA FIELD", "Card": "LUNATIC CARD", "Punya": 20, "Vend_Count": 7, "Vend_Min": 399999.0, "Vend_Max": 555555.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "MAGNOLIA CARD", "Punya": 30, "Vend_Count": 2, "Vend_Min": 750000.0, "Vend_Max": 750000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "MJOLNIR FIELD", "Card": "MANDRAGORA CARD", "Punya": 40, "Vend_Count": 8, "Vend_Min": 700000.0, "Vend_Max": 1500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "MJOLNIR FIELD", "Card": "MANTIS CARD", "Punya": 20, "Vend_Count": 4, "Vend_Min": 1000000.0, "Vend_Max": 1350000.0, "Harga_1": 900000.0, "Pcs_1": 10, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 10, "Total_Modal": 9000000, "Avg_Modal": 900000.0}, {"Collection": "LOUYANG DUNGEON", "Card": "MAO GUAI CARD", "Punya": 10, "Vend_Count": 2, "Vend_Min": 1100000.0, "Vend_Max": 2000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "BYALAN DUNGEON", "Card": "MARC CARD", "Punya": 20, "Vend_Count": 1, "Vend_Min": 2800000.0, "Vend_Max": 2800000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "SPHINX DUNGEON", "Card": "MARDUK CARD", "Punya": 10, "Vend_Count": 2, "Vend_Min": 1700000.0, "Vend_Max": 1999999.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "TOY FACTORY", "Card": "MARIN CARD", "Punya": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "MARINA CARD", "Punya": 20, "Vend_Count": 2, "Vend_Min": 750000.0, "Vend_Max": 900000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "GEFFEN DUNGEON", "Card": "MARIONETTE CARD", "Punya": 10, "Vend_Count": 5, "Vend_Min": 70000.0, "Vend_Max": 350000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "PYRAMID DUNGEON", "Card": "MATYR CARD", "Punya": 20, "Vend_Count": 5, "Vend_Min": 200000.0, "Vend_Max": 750000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "MEGALODON CARD", "Punya": 10, "Vend_Count": 2, "Vend_Min": 500000.0, "Vend_Max": 2500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "MERMAN CARD", "Punya": 30, "Vend_Count": 4, "Vend_Min": 300000.0, "Vend_Max": 1022222.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "METALLER CARD", "Punya": 10, "Vend_Count": 1, "Vend_Min": 750000.0, "Vend_Max": 750000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "LOUYANG DUNGEON", "Card": "MI GAO CARD", "Punya": 20, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "SUNKEN SHIP", "Card": "MIMIC CARD", "Punya": 10, "Vend_Count": 4, "Vend_Min": 800000.0, "Vend_Max": 1500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "EINBROCH DUNGEON", "Card": "MINERAL CARD", "Punya": 40, "Vend_Count": 5, "Vend_Min": 500000.0, "Vend_Max": 1000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "MORROC FIELD", "Card": "MUKA CARD", "Punya": 20, "Vend_Count": 2, "Vend_Min": 1200000.0, "Vend_Max": 1800000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "PYRAMID DUNGEON", "Card": "MUMMY CARD", "Punya": 10, "Vend_Count": 2, "Vend_Min": 1500000.0, "Vend_Max": 1500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "MJOLNIR DUNGEON", "Card": "MYST CARD", "Punya": 30, "Vend_Count": 2, "Vend_Min": 1300000.0, "Vend_Max": 2500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "BEACH DUNGEON", "Card": "NEREID CARD", "Punya": 10, "Vend_Count": 2, "Vend_Min": 1800000.0, "Vend_Max": 1800000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "GEFFEN DUNGEON", "Card": "NIGHTMARE CARD", "Punya": 20, "Vend_Count": 5, "Vend_Min": 100000.0, "Vend_Max": 250000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "MAGMA DUNGEON", "Card": "NIGHTMARE TERROR CARD", "Punya": 20, "Vend_Count": 3, "Vend_Min": 100000.0, "Vend_Max": 150000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "ORC DUNGEON", "Card": "ORC ARCHER CARD", "Punya": 50, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "GEFFEN FIELD", "Card": "ORC LADY CARD", "Punya": 20, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "ORC DUNGEON", "Card": "ORC SKELETON CARD", "Punya": 30, "Vend_Count": 6, "Vend_Min": 900000.0, "Vend_Max": 2000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "ORC DUNGEON", "Card": "ORC ZOMBIE CARD", "Punya": 30, "Vend_Count": 6, "Vend_Min": 1022222.0, "Vend_Max": 1900000.0, "Harga_1": 800000.0, "Pcs_1": 20, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 20, "Total_Modal": 16000000, "Avg_Modal": 800000.0}, {"Collection": "UMBALA", "Card": "PARASITE CARD", "Punya": 10, "Vend_Count": 5, "Vend_Min": 1500000.0, "Vend_Max": 2000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "PECOPECO CARD", "Punya": 20, "Vend_Count": 1, "Vend_Min": 500000.0, "Vend_Max": 500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "MORROC FIELD", "Card": "PECOPECO EGG CARD", "Punya": 30, "Vend_Count": 1, "Vend_Min": 2000000.0, "Vend_Max": 2000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "PHEN CARD", "Punya": 20, "Vend_Count": 3, "Vend_Min": 500000.0, "Vend_Max": 800000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "PHENDARK CARD", "Punya": 10, "Vend_Count": 1, "Vend_Min": 2690000.0, "Vend_Max": 2690000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "PICKY EGG CARD", "Punya": 20, "Vend_Count": 4, "Vend_Min": 200000.0, "Vend_Max": 500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "EINBROCH DUNGEON", "Card": "PITMAN CARD", "Punya": 10, "Vend_Count": 2, "Vend_Min": 1500000.0, "Vend_Max": 1555555.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "PRONTERA CULVERT", "Card": "PLANKTON CARD", "Punya": 20, "Vend_Count": 2, "Vend_Min": 750000.0, "Vend_Max": 800000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "POPORING CARD", "Punya": 10, "Vend_Count": 1, "Vend_Min": 100000.0, "Vend_Max": 100000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "EINBROCH FIELD", "Card": "PORCELLIO CARD", "Punya": 10, "Vend_Count": 4, "Vend_Min": 1500000.0, "Vend_Max": 2000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "CLOCK TOWER DUNGEON", "Card": "PUNK CARD", "Punya": 30, "Vend_Count": 2, "Vend_Min": 500000.0, "Vend_Max": 1250000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "RAFFLESIA ALNOLDI CARD", "Punya": 40, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "LIGHTHAZEN FIELD", "Card": "RAFFLESIA CARD", "Punya": 10, "Vend_Count": 5, "Vend_Min": 1500000.0, "Vend_Max": 3500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "RAGGLER CARD", "Punya": 20, "Vend_Count": 2, "Vend_Min": 850000.0, "Vend_Max": 1000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "GLASH HEIM", "Card": "RAYDRIC CARD", "Punya": 20, "Vend_Count": 7, "Vend_Min": 200000.0, "Vend_Max": 500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "ABYSSLAKE DUNGEON", "Card": "RED FERUS CARD", "Punya": 120, "Vend_Count": 5, "Vend_Min": 750000.0, "Vend_Max": 1000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "PRONTERA FIELD", "Card": "ROCKER CARD", "Punya": 30, "Vend_Count": 5, "Vend_Min": 500000.0, "Vend_Max": 1000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "ROTAR ZAIRO CARD", "Punya": 10, "Vend_Count": 1, "Vend_Min": 1000000.0, "Vend_Max": 1000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "RYBIO CARD", "Punya": 10, "Vend_Count": 1, "Vend_Min": 2000000.0, "Vend_Max": 2000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "MORROC FIELD", "Card": "SANDMAN CARD", "Punya": 40, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "MORROC FIELD", "Card": "SCORPION CARD", "Punya": 40, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "SEA-OTTER CARD", "Punya": 50, "Vend_Count": 1, "Vend_Min": 150000.0, "Vend_Max": 150000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "LABYRINTH MAZE", "Card": "SIDEWINDER CARD", "Punya": 10, "Vend_Count": 8, "Vend_Min": 125000.0, "Vend_Max": 299999.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "MJOLNIR DUNGEON", "Card": "SKEL WORKER CARD", "Punya": 40, "Vend_Count": 3, "Vend_Min": 1250000.0, "Vend_Max": 1500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "PAYON DUNGEON", "Card": "SKELETON CARD", "Punya": 60, "Vend_Count": 5, "Vend_Min": 700000.0, "Vend_Max": 2222222.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "SMOKIE CARD", "Punya": 10, "Vend_Count": 1, "Vend_Min": 2000000.0, "Vend_Max": 2000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "PAYON DUNGEON", "Card": "SOHEE CARD", "Punya": 20, "Vend_Count": 5, "Vend_Min": 1000000.0, "Vend_Max": 1500000.0, "Harga_1": 700000.0, "Pcs_1": 10, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 10, "Total_Modal": 7000000, "Avg_Modal": 700000.0}, {"Collection": "PAYON DUNGEON", "Card": "SOLDIER SKELETON CARD", "Punya": 10, "Vend_Count": 6, "Vend_Min": 1350000.0, "Vend_Max": 2500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "SPORE CARD", "Punya": 20, "Vend_Count": 2, "Vend_Min": 400000.0, "Vend_Max": 500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "TURTLE DUNGEON", "Card": "SPRING RABBIT CARD", "Punya": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "BYALAN F6", "Card": "SROPHO CARD", "Punya": 20, "Vend_Count": 2, "Vend_Min": 500000.0, "Vend_Max": 500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "STAINER CARD", "Punya": 40, "Vend_Count": 1, "Vend_Min": 2000000.0, "Vend_Max": 2000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "BEACH DUNGEON", "Card": "STALACTIC GOLEM CARD", "Punya": 30, "Vend_Count": 2, "Vend_Min": 150000.0, "Vend_Max": 150000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "ORC DUNGEON", "Card": "STEEL CHONCHON CARD", "Punya": 10, "Vend_Count": 4, "Vend_Min": 450000.0, "Vend_Max": 1250000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "LIGHTHAZEN FIELD", "Card": "STEM WORM CARD", "Punya": 70, "Vend_Count": 1, "Vend_Min": 900000.0, "Vend_Max": 900000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "STING CARD", "Punya": 10, "Vend_Count": 3, "Vend_Min": 100000.0, "Vend_Max": 150000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "SWORDFISH CARD", "Punya": 40, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "AYOTHAYA DUNGEON", "Card": "TAMRUAN CARD", "Punya": 30, "Vend_Count": 4, "Vend_Min": 750000.0, "Vend_Max": 1000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "MJOLNIR DUNGEON", "Card": "TAROU CARD", "Punya": 40, "Vend_Count": 2, "Vend_Min": 400000.0, "Vend_Max": 750000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "AMATSU DUNGEON", "Card": "TENGU CARD", "Punya": 20, "Vend_Count": 2, "Vend_Min": 800000.0, "Vend_Max": 1000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "PRONTERA CULVERT", "Card": "THIEF BUG CARD", "Punya": 60, "Vend_Count": 6, "Vend_Min": 500000.0, "Vend_Max": 750000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "PRONTERA CULVERT", "Card": "THIEFBUG EGG CARD", "Punya": 30, "Vend_Count": 9, "Vend_Min": 400000.0, "Vend_Max": 1500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "BYALAN DUNGEON", "Card": "VADON CARD", "Punya": 40, "Vend_Count": 4, "Vend_Min": 700000.0, "Vend_Max": 1200000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "PYRAMID DUNGEON", "Card": "VERIT CARD", "Punya": 20, "Vend_Count": 2, "Vend_Min": 999999.0, "Vend_Max": 2290000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "ANTHELL DUNGEON", "Card": "VITATA CARD", "Punya": 10, "Vend_Count": 1, "Vend_Min": 2000000.0, "Vend_Max": 2000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "GLASH HEIM", "Card": "WANDERER CARD", "Punya": 20, "Vend_Count": 1, "Vend_Min": 1500000.0, "Vend_Max": 1500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "SUNKEN SHIP", "Card": "WHISPER CARD", "Punya": 30, "Vend_Count": 1, "Vend_Min": 500000.0, "Vend_Max": 500000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "PAYON FIELD", "Card": "WILLOW CARD", "Punya": 30, "Vend_Count": 13, "Vend_Min": 250000.0, "Vend_Max": 1000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "nan", "Card": "WIND GHOST CARD", "Punya": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "HUGEL FIELD", "Card": "YELLOW NOVUS CARD", "Punya": 40, "Vend_Count": 3, "Vend_Min": 1200000.0, "Vend_Max": 2000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "ORC DUNGEON", "Card": "ZENORC CARD", "Punya": 30, "Vend_Count": 2, "Vend_Min": 1700000.0, "Vend_Max": 2000000.0, "Harga_1": 1350000.0, "Pcs_1": 10, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 10, "Total_Modal": 13500000, "Avg_Modal": 1350000.0}, {"Collection": "SPHINX DUNGEON", "Card": "ZEROM CARD", "Punya": 10, "Vend_Count": 1, "Vend_Min": 2000000.0, "Vend_Max": 2000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "LOUYANG DUNGEON", "Card": "ZHU PO LONG CARD", "Punya": 20, "Vend_Count": 1, "Vend_Min": 4000000.0, "Vend_Max": 4000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "GONRYUN DUNGEON", "Card": "ZIPPER BEAR CARD", "Punya": 10, "Vend_Count": 5, "Vend_Min": 900000.0, "Vend_Max": 2100000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "EINBROCH DUNGEON", "Card": "WASTE STOVE CARD", "Punya": 20, "Vend_Count": 1, "Vend_Min": 3000000.0, "Vend_Max": 3000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "EINBROCH DUNGEON", "Card": "NOXIOUS CARD", "Punya": 10, "Vend_Count": 2, "Vend_Min": 3000000.0, "Vend_Max": 3000000.0, "Harga_1": NaN, "Pcs_1": 0, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 0, "Total_Modal": 0, "Avg_Modal": NaN}, {"Collection": "BIOLAB 3F DUNGEON", "Card": "CECIL DAMON CARD", "Punya": 40, "Vend_Count": 1, "Vend_Min": 1500000.0, "Vend_Max": 1500000.0, "Harga_1": 1500000.0, "Pcs_1": 30, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 30, "Total_Modal": 45000000, "Avg_Modal": 1500000.0}, {"Collection": "MJOLNIR DUNGEON", "Card": "DRAINLIAR CARD", "Punya": 60, "Vend_Count": 7, "Vend_Min": 600000.0, "Vend_Max": 1250000.0, "Harga_1": 500000.0, "Pcs_1": 40, "Harga_2": 6000.0, "Pcs_2": 20, "Paid_Pcs": 60, "Total_Modal": 20120000, "Avg_Modal": 335333.0}, {"Collection": "PRONTERA CULVERT", "Card": "MALE THIEFBUG CARD", "Punya": 10, "Vend_Count": 3, "Vend_Min": 1400000.0, "Vend_Max": 3000000.0, "Harga_1": 1000000.0, "Pcs_1": 10, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 10, "Total_Modal": 10000000, "Avg_Modal": 1000000.0}, {"Collection": "TOY FACTORY", "Card": "CRUISER CARD", "Punya": 10, "Vend_Count": 0, "Vend_Min": NaN, "Vend_Max": NaN, "Harga_1": 500000.0, "Pcs_1": 10, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 10, "Total_Modal": 5000000, "Avg_Modal": 500000.0}, {"Collection": "TOY FACTORY", "Card": "MYST CASE CARD", "Punya": 30, "Vend_Count": 2, "Vend_Min": 270000.0, "Vend_Max": 280000.0, "Harga_1": 250000.0, "Pcs_1": 10, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 10, "Total_Modal": 2500000, "Avg_Modal": 250000.0}, {"Collection": "PRONTERA FIELD", "Card": "PUPA CARD", "Punya": 10, "Vend_Count": 2, "Vend_Min": 777777.0, "Vend_Max": 900000.0, "Harga_1": 500000.0, "Pcs_1": 10, "Harga_2": NaN, "Pcs_2": 0, "Paid_Pcs": 10, "Total_Modal": 5000000, "Avg_Modal": 500000.0}];
     let albumsData = [];
     let expandedAlbums = new Set();
     let statusFilter = 'ALL';
+    let stockFilter = 'ALL';
+    let activeTab = 'albums';
     let albumSort = { key: 'StatusRank', asc: true };
     let cardSort = { key: 'Collection', asc: true };
+    let stockSort = { key: 'Avg_Modal', asc: false };
 
-    const fmtZ = (n) => n === null || n === undefined ? 'NO VENDING' : Number(n).toLocaleString('en-US') + ' Z';
+    const fmtZ = (n) => n === null || n === undefined ? '-' : Number(n).toLocaleString('en-US') + ' Z';
     const esc = (s) => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 
     function parseCSV(text) {
@@ -295,11 +336,22 @@
     }
 
     function recompute() {
+      const stockMap = new Map();
+      let grandModal = 0, paidCardTypes = 0;
+
+      for (const s of stockData) {
+        stockMap.set(s.Card.toUpperCase(), s);
+        s.Margin_Min = (s.Avg_Modal !== null && s.Vend_Min !== null) ? (s.Vend_Min - s.Avg_Modal) : null;
+        if (s.Total_Modal > 0) { grandModal += s.Total_Modal; paidCardTypes++; }
+      }
+
       const groups = new Map();
       let globalNeed = 0, globalHave = 0;
 
       for (const c of cardsData) {
         c.Missing = Math.max(0, c.Need - c.Have);
+        const st = stockMap.get(c.Card.toUpperCase());
+        c.Avg_Modal = st ? st.Avg_Modal : null;
         globalNeed += c.Need;
         globalHave += Math.min(c.Have, c.Need);
         if (!groups.has(c.Collection)) groups.set(c.Collection, []);
@@ -311,13 +363,17 @@
       const rankMap = { READY: 0, BUYABLE: 1, INCOMPLETE: 2 };
 
       for (const [coll, list] of groups.entries()) {
-        let needSum = 0, haveSum = 0, estCost = 0, allBuyable = true;
+        let needSum = 0, haveSum = 0, estBuyCost = 0, estModalStok = 0, allBuyable = true;
         const missingList = [];
         for (const r of list) {
           needSum += r.Need;
-          haveSum += Math.min(r.Have, r.Need);
+          const usedHave = Math.min(r.Have, r.Need);
+          haveSum += usedHave;
+          if (r.Avg_Modal !== null && usedHave > 0) {
+            estModalStok += r.Avg_Modal * usedHave;
+          }
           if (r.Missing > 0) {
-            if (r.Vend_Min !== null && r.Vend_Count > 0) estCost += r.Vend_Min * r.Missing;
+            if (r.Vend_Min !== null && r.Vend_Count > 0) estBuyCost += r.Vend_Min * r.Missing;
             else allBuyable = false;
             missingList.push(`${r.Card} (-${r.Missing})`);
           }
@@ -327,6 +383,9 @@
         if (missingList.length === 0) { status = 'READY'; readyCount++; }
         else if (allBuyable) { status = 'BUYABLE'; buyableCount++; }
 
+        const buyCostVal = (missingList.length > 0 && allBuyable) ? estBuyCost : (status === 'READY' ? 0 : null);
+        const floorCost = buyCostVal !== null ? (estModalStok + buyCostVal) : null;
+
         albumsData.push({
           Collection: coll,
           Cards: list,
@@ -335,7 +394,9 @@
           Progress_Pct: pct,
           Status: status,
           StatusRank: rankMap[status],
-          Est_Buy_Cost: (missingList.length > 0 && allBuyable) ? estCost : null,
+          Est_Modal_Stok: estModalStok,
+          Est_Buy_Cost: buyCostVal,
+          Total_Floor_Cost: floorCost,
           Missing_List: missingList.length ? missingList.join(', ') : '-',
         });
       }
@@ -346,21 +407,35 @@
       const gPct = globalNeed > 0 ? Math.round((globalHave / globalNeed) * 1000) / 10 : 0;
       document.getElementById('kpiCards').textContent = `${gPct}%`;
       document.getElementById('kpiCardsSub').textContent = `${globalHave} / ${globalNeed} kartu syarat terpenuhi`;
+      document.getElementById('kpiModal').textContent = fmtZ(grandModal);
+      document.getElementById('kpiModalSub').textContent = `Dari ${paidCardTypes} jenis kartu yang dicatat`;
       document.getElementById('tabAlbumBtn').textContent = `Status Album (${albumsData.length})`;
       document.getElementById('tabCardBtn').textContent = `Semua Syarat Kartu (${cardsData.length})`;
+      document.getElementById('tabStockBtn').textContent = `Modal & Stock Beli (${stockData.length})`;
     }
 
     function switchTab(tab, btn) {
+      activeTab = tab;
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       document.getElementById('albumsPanel').classList.toggle('hidden', tab !== 'albums');
       document.getElementById('albumFilterRow').classList.toggle('hidden', tab !== 'albums');
       document.getElementById('cardsPanel').classList.toggle('hidden', tab !== 'cards');
+      document.getElementById('stockPanel').classList.toggle('hidden', tab !== 'stock');
+      document.getElementById('stockFilterRow').classList.toggle('hidden', tab !== 'stock');
+      render();
     }
 
     function setStatusFilter(st, btn) {
       statusFilter = st;
-      document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('#albumFilterRow .pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    }
+
+    function setStockFilter(st, btn) {
+      stockFilter = st;
+      document.querySelectorAll('#stockFilterRow .pill-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       render();
     }
@@ -373,12 +448,17 @@
 
     function sortAlbums(key) {
       const k = key === 'Status' ? 'StatusRank' : key;
-      albumSort = { key: k, asc: albumSort.key === k ? !albumSort.asc : (k === 'Collection' || k === 'StatusRank' || k === 'Est_Buy_Cost') };
+      albumSort = { key: k, asc: albumSort.key === k ? !albumSort.asc : (k === 'Collection' || k === 'StatusRank' || k === 'Est_Buy_Cost' || k === 'Total_Floor_Cost') };
       render();
     }
 
     function sortCards(key) {
       cardSort = { key, asc: cardSort.key === key ? !cardSort.asc : true };
+      render();
+    }
+
+    function sortStock(key) {
+      stockSort = { key, asc: stockSort.key === key ? !stockSort.asc : (key === 'Card' || key === 'Collection') };
       render();
     }
 
@@ -402,132 +482,189 @@
     function render() {
       const q = document.getElementById('searchInput').value.trim().toLowerCase();
 
-      const filteredAlbums = sortArr(
-        albumsData.filter(a => {
-          if (statusFilter !== 'ALL' && a.Status !== statusFilter) return false;
-          if (!q) return true;
-          return a.Collection.toLowerCase().includes(q) || a.Cards.some(c => c.Card.toLowerCase().includes(q));
-        }),
-        albumSort
-      );
+      if (activeTab === 'albums') {
+        const filteredAlbums = sortArr(
+          albumsData.filter(a => {
+            if (statusFilter !== 'ALL' && a.Status !== statusFilter) return false;
+            if (!q) return true;
+            return a.Collection.toLowerCase().includes(q) || a.Cards.some(c => c.Card.toLowerCase().includes(q));
+          }),
+          albumSort
+        );
 
-      const albumRowsHtml = [];
-      for (const a of filteredAlbums) {
-        const barColor = a.Status === 'READY' ? 'var(--green)' : (a.Status === 'BUYABLE' ? 'var(--amber)' : 'var(--blue)');
-        const isOpen = expandedAlbums.has(a.Collection);
-        albumRowsHtml.push(`
-          <tr class="album-row" onclick="toggleAlbum('${esc(a.Collection).replace(/'/g, "\\'")}')">
-            <td><strong>${isOpen ? '▾' : '▸'} ${esc(a.Collection)}</strong></td>
-            <td>${statusBadge(a.Status)}</td>
-            <td>
-              <div class="prog-wrap">
-                <div class="prog-bar"><div class="prog-fill" style="width:${a.Progress_Pct}%;background:${barColor}"></div></div>
-                <span class="num">${a.Progress_Pct}%</span>
-              </div>
-            </td>
-            <td class="num">${a.Total_Have} / ${a.Total_Need}</td>
-            <td class="num ${a.Est_Buy_Cost !== null ? 'amber' : ''}">${a.Est_Buy_Cost !== null ? fmtZ(a.Est_Buy_Cost) : (a.Status === 'READY' ? '0 Z' : '-')}</td>
-            <td class="missing-txt">${esc(a.Missing_List)}</td>
-          </tr>
-        `);
-        if (isOpen) {
-          const subRows = a.Cards.map(c => `
-            <tr>
-              <td>${esc(c.Card)}</td>
-              <td class="num">${c.Need}</td>
-              <td class="num ${c.Have >= c.Need ? 'green' : ''}"><strong>${c.Have}</strong></td>
-              <td class="num ${c.Missing > 0 ? 'amber' : 'green'}">${c.Missing}</td>
-              <td class="num">${c.Vend_Count}</td>
-              <td class="num">${fmtZ(c.Vend_Min)}</td>
-              <td class="num">${fmtZ(c.Vend_Max)}</td>
-            </tr>
-          `).join('');
+        const albumRowsHtml = [];
+        for (const a of filteredAlbums) {
+          const barColor = a.Status === 'READY' ? 'var(--green)' : (a.Status === 'BUYABLE' ? 'var(--amber)' : 'var(--blue)');
+          const isOpen = expandedAlbums.has(a.Collection);
           albumRowsHtml.push(`
-            <tr class="detail-row">
-              <td colspan="6">
-                <table class="subtable">
-                  <thead>
-                    <tr>
-                      <th>Kartu Syarat</th>
-                      <th class="num">Need</th>
-                      <th class="num">Punya</th>
-                      <th class="num">Kurang</th>
-                      <th class="num">Stok Vend</th>
-                      <th class="num">Min Vending</th>
-                      <th class="num">Max Vending</th>
-                    </tr>
-                  </thead>
-                  <tbody>${subRows}</tbody>
-                </table>
+            <tr class="album-row" onclick="toggleAlbum('${esc(a.Collection).replace(/'/g, "\\'")}')">
+              <td><strong>${isOpen ? '▾' : '▸'} ${esc(a.Collection)}</strong></td>
+              <td>${statusBadge(a.Status)}</td>
+              <td>
+                <div class="prog-wrap">
+                  <div class="prog-bar"><div class="prog-fill" style="width:${a.Progress_Pct}%;background:${barColor}"></div></div>
+                  <span class="num">${a.Progress_Pct}%</span>
+                </div>
               </td>
+              <td class="num">${a.Total_Have} / ${a.Total_Need}</td>
+              <td class="num">${a.Est_Modal_Stok > 0 ? fmtZ(a.Est_Modal_Stok) : '-'}</td>
+              <td class="num ${a.Est_Buy_Cost ? 'amber' : ''}">${a.Est_Buy_Cost !== null ? fmtZ(a.Est_Buy_Cost) : '-'}</td>
+              <td class="num green"><strong>${a.Total_Floor_Cost !== null ? fmtZ(a.Total_Floor_Cost) : '-'}</strong></td>
+              <td class="missing-txt">${esc(a.Missing_List)}</td>
             </tr>
           `);
+          if (isOpen) {
+            const subRows = a.Cards.map(c => `
+              <tr>
+                <td>${esc(c.Card)}</td>
+                <td class="num">${c.Need}</td>
+                <td class="num ${c.Have >= c.Need ? 'green' : ''}"><strong>${c.Have}</strong></td>
+                <td class="num ${c.Missing > 0 ? 'amber' : 'green'}">${c.Missing}</td>
+                <td class="num">${fmtZ(c.Avg_Modal)}</td>
+                <td class="num">${c.Vend_Count}</td>
+                <td class="num">${c.Vend_Min !== null ? fmtZ(c.Vend_Min) : 'NO VENDING'}</td>
+              </tr>
+            `).join('');
+            albumRowsHtml.push(`
+              <tr class="detail-row">
+                <td colspan="8">
+                  <table class="subtable">
+                    <thead>
+                      <tr>
+                        <th>Kartu Syarat</th>
+                        <th class="num">Need</th>
+                        <th class="num">Punya</th>
+                        <th class="num">Kurang</th>
+                        <th class="num">Modal/Pcs</th>
+                        <th class="num">Stok Vend</th>
+                        <th class="num">Min Vending</th>
+                      </tr>
+                    </thead>
+                    <tbody>${subRows}</tbody>
+                  </table>
+                </td>
+              </tr>
+            `);
+          }
         }
+        document.querySelector('#albumsTable tbody').innerHTML = albumRowsHtml.join('');
+      } else if (activeTab === 'cards') {
+        const filteredCards = sortArr(
+          cardsData.filter(c => !q || c.Collection.toLowerCase().includes(q) || c.Card.toLowerCase().includes(q)),
+          cardSort
+        );
+        document.querySelector('#cardsTable tbody').innerHTML = filteredCards.map(c => `
+          <tr>
+            <td>${esc(c.Collection)}</td>
+            <td><strong>${esc(c.Card)}</strong></td>
+            <td class="num">${c.Need}</td>
+            <td class="num ${c.Have >= c.Need ? 'green' : ''}"><strong>${c.Have}</strong></td>
+            <td class="num ${c.Missing > 0 ? 'amber' : 'green'}">${c.Missing}</td>
+            <td class="num">${fmtZ(c.Avg_Modal)}</td>
+            <td class="num">${c.Vend_Count}</td>
+            <td class="num">${c.Vend_Min !== null ? fmtZ(c.Vend_Min) : 'NO VENDING'}</td>
+          </tr>
+        `).join('');
+      } else {
+        const filteredStock = sortArr(
+          stockData.filter(s => {
+            if (stockFilter === 'PAID' && s.Avg_Modal === null) return false;
+            if (!q) return true;
+            return s.Card.toLowerCase().includes(q) || s.Collection.toLowerCase().includes(q);
+          }),
+          stockSort
+        );
+        document.querySelector('#stockTable tbody').innerHTML = filteredStock.map(s => {
+          const b1 = s.Harga_1 ? `${fmtZ(s.Harga_1)} (${s.Pcs_1}x)` : '-';
+          const b2 = s.Harga_2 ? `${fmtZ(s.Harga_2)} (${s.Pcs_2}x)` : '-';
+          const mCls = s.Margin_Min === null ? '' : (s.Margin_Min >= 0 ? 'green' : 'amber');
+          return `
+            <tr>
+              <td><strong>${esc(s.Card)}</strong></td>
+              <td>${esc(s.Collection)}</td>
+              <td class="num">${s.Punya}</td>
+              <td class="num">${b1}</td>
+              <td class="num">${b2}</td>
+              <td class="num amber"><strong>${fmtZ(s.Avg_Modal)}</strong></td>
+              <td class="num">${s.Vend_Min !== null ? fmtZ(s.Vend_Min) : 'NO VENDING'}</td>
+              <td class="num ${mCls}">${s.Margin_Min !== null ? fmtZ(s.Margin_Min) : '-'}</td>
+            </tr>
+          `;
+        }).join('');
       }
-      document.querySelector('#albumsTable tbody').innerHTML = albumRowsHtml.join('');
-
-      const filteredCards = sortArr(
-        cardsData.filter(c => !q || c.Collection.toLowerCase().includes(q) || c.Card.toLowerCase().includes(q)),
-        cardSort
-      );
-      document.querySelector('#cardsTable tbody').innerHTML = filteredCards.map(c => `
-        <tr>
-          <td>${esc(c.Collection)}</td>
-          <td><strong>${esc(c.Card)}</strong></td>
-          <td class="num">${c.Need}</td>
-          <td class="num ${c.Have >= c.Need ? 'green' : ''}"><strong>${c.Have}</strong></td>
-          <td class="num ${c.Missing > 0 ? 'amber' : 'green'}">${c.Missing}</td>
-          <td class="num">${c.Vend_Count}</td>
-          <td class="num">${fmtZ(c.Vend_Min)}</td>
-          <td class="num">${fmtZ(c.Vend_Max)}</td>
-        </tr>
-      `).join('');
     }
 
-    async function fetchLiveSheet() {
+    async function fetchLiveSheets() {
       const pill = document.getElementById('syncStatus');
       pill.className = 'status-pill';
       pill.textContent = 'Mengambil Google Sheets...';
       try {
-        const sep = SHEET_CSV_URL.includes('?') ? '&' : '?';
-        const res = await fetch(`${SHEET_CSV_URL}${sep}_t=${Date.now()}`);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const rows = parseCSV(await res.text());
-        if (rows.length < 2) throw new Error('CSV kosong');
+        const ts = Date.now();
+        const [collRes, stockRes] = await Promise.all([
+          fetch(`${COLL_CSV_URL}&_t=${ts}`),
+          fetch(`${STOCK_CSV_URL}&_t=${ts}`),
+        ]);
+        if (!collRes.ok) throw new Error('HTTP Coll ' + collRes.status);
 
-        const headers = rows[0].map(h => h.trim().toUpperCase());
-        const iColl = headers.indexOf('COLLECTION');
-        const iCard = headers.indexOf('CARD');
-        const iNeed = headers.indexOf('NEED');
-        const iHave = headers.indexOf('SAYA PUNYA');
-        const iCnt = headers.indexOf('CNT VEND');
-        const iMin = headers.indexOf('HARGA TERENDAH');
-        const iMax = headers.indexOf('HARGA TERTINGGI');
-        const iAvg = headers.indexOf('RATA-RATA HARGA');
-        if (iColl === -1 || iCard === -1 || iNeed === -1) throw new Error('Header tidak sesuai');
+        const collRows = parseCSV(await collRes.text());
+        if (collRows.length >= 2) {
+          const h = collRows[0].map(x => x.trim().toUpperCase());
+          const iColl = h.indexOf('COLLECTION'), iCard = h.indexOf('CARD'), iNeed = h.indexOf('NEED');
+          const iHave = h.indexOf('SAYA PUNYA'), iCnt = h.indexOf('CNT VEND');
+          const iMin = h.indexOf('HARGA TERENDAH'), iMax = h.indexOf('HARGA TERTINGGI');
+          const liveCards = [];
+          for (let i = 1; i < collRows.length; i++) {
+            const r = collRows[i];
+            const coll = (r[iColl] || '').trim(), card = (r[iCard] || '').trim(), need = parseIntZero(r[iNeed]);
+            if (coll && card && need > 0) {
+              liveCards.push({
+                Collection: coll, Card: card, Need: need,
+                Have: iHave !== -1 ? parseIntZero(r[iHave]) : 0,
+                Vend_Count: iCnt !== -1 ? parseIntZero(r[iCnt]) : 0,
+                Vend_Min: iMin !== -1 ? parsePriceOrNull(r[iMin]) : null,
+                Vend_Max: iMax !== -1 ? parsePriceOrNull(r[iMax]) : null,
+              });
+            }
+          }
+          if (liveCards.length > 0) cardsData = liveCards;
+        }
 
-        const live = [];
-        for (let i = 1; i < rows.length; i++) {
-          const r = rows[i];
-          const coll = (r[iColl] || '').trim();
-          const card = (r[iCard] || '').trim();
-          const need = parseIntZero(r[iNeed]);
-          if (coll && card && need > 0) {
-            live.push({
-              Collection: coll,
-              Card: card,
-              Need: need,
-              Have: iHave !== -1 ? parseIntZero(r[iHave]) : 0,
-              Vend_Count: iCnt !== -1 ? parseIntZero(r[iCnt]) : 0,
-              Vend_Min: iMin !== -1 ? parsePriceOrNull(r[iMin]) : null,
-              Vend_Max: iMax !== -1 ? parsePriceOrNull(r[iMax]) : null,
-              Vend_Avg: iAvg !== -1 ? parsePriceOrNull(r[iAvg]) : null,
-            });
+        if (stockRes.ok) {
+          const sRows = parseCSV(await stockRes.text());
+          let hIdx = sRows.findIndex(r => r.some(c => c.trim().toUpperCase() === 'COLLECTION') && r.some(c => c.trim().toUpperCase() === 'PUNYA'));
+          if (hIdx !== -1) {
+            const sh = sRows[hIdx].map(x => x.trim().toUpperCase());
+            const iCol = sh.indexOf('COLLECTION'), iPunya = sh.indexOf('PUNYA');
+            const iJml = sh.indexOf('JML VEND'), iMin = sh.indexOf('MIN VENDING'), iMax = sh.indexOf('MAX VENDING');
+            const iH1 = sh.indexOf('HARGA 1'), iP1 = sh.indexOf('PCS1'), iH2 = sh.indexOf('HARGA 2'), iP2 = sh.indexOf('PCS 2');
+            const iCardFull = sh.lastIndexOf('CARD');
+            const liveStock = [];
+            for (let i = hIdx + 1; i < sRows.length; i++) {
+              const r = sRows[i];
+              const punya = iPunya !== -1 ? parseIntZero(r[iPunya]) : 0;
+              const card = iCardFull !== -1 ? (r[iCardFull] || '').trim().toUpperCase() : '';
+              if (!card || card === 'CARD' || punya <= 0) continue;
+              const h1 = iH1 !== -1 ? parsePriceOrNull(r[iH1]) : null;
+              const p1 = iP1 !== -1 ? parseIntZero(r[iP1]) : 0;
+              const h2 = iH2 !== -1 ? parsePriceOrNull(r[iH2]) : null;
+              const p2 = iP2 !== -1 ? parseIntZero(r[iP2]) : 0;
+              const totalModal = (h1 || 0) * p1 + (h2 || 0) * p2;
+              const paidPcs = (h1 ? p1 : 0) + (h2 ? p2 : 0);
+              liveStock.push({
+                Collection: (r[iCol] || '-').trim() || '-',
+                Card: card, Punya: punya,
+                Vend_Count: iJml !== -1 ? parseIntZero(r[iJml]) : 0,
+                Vend_Min: iMin !== -1 ? parsePriceOrNull(r[iMin]) : null,
+                Vend_Max: iMax !== -1 ? parsePriceOrNull(r[iMax]) : null,
+                Harga_1: h1, Pcs_1: p1, Harga_2: h2, Pcs_2: p2,
+                Paid_Pcs: paidPcs, Total_Modal: totalModal,
+                Avg_Modal: paidPcs > 0 ? Math.round(totalModal / paidPcs) : null,
+              });
+            }
+            if (liveStock.length > 0) stockData = liveStock;
           }
         }
-        if (live.length === 0) throw new Error('Data kosong');
 
-        cardsData = live;
         recompute();
         render();
         const now = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -543,7 +680,7 @@
     document.getElementById('searchInput').addEventListener('input', render);
     recompute();
     render();
-    fetchLiveSheet();
+    fetchLiveSheets();
   </script>
 </body>
 </html>
