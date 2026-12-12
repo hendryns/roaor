@@ -197,7 +197,7 @@
     <header>
       <div>
         <h1>Hendzn Area Card Collection</h1>
-        <div class="meta">Status Kesiapan Album Collection &amp; Referensi Vending &bull; Live Google Sheets (Snapshot: 2026-12-12 16:31:38)</div>
+        <div class="meta">Status Kesiapan Album Collection &amp; Referensi Vending &bull; Live Google Sheets (Snapshot: 2026-12-12 16:36:51)</div>
       </div>
       <div class="status-row">
         <span id="ownerBadge" class="status-pill owner hidden">Owner Mode (?owner=1)</span>
@@ -239,7 +239,7 @@
       <div class="tabs">
         <button id="tabAlbumBtn" class="tab-btn active" onclick="switchTab('albums', this)">Status Album</button>
         <button id="tabBonusBtn" class="tab-btn" onclick="switchTab('bonus', this)">Katalog &amp; Kalkulator Bonus</button>
-        <button id="tabGaransiBtn" class="tab-btn" onclick="switchTab('garansi', this)">Garansi Card (4444)</button>
+        <button id="tabGaransiBtn" class="tab-btn owner-only hidden" onclick="switchTab('garansi', this)">Garansi Card (4444)</button>
         <button id="tabCardBtn" class="tab-btn" onclick="switchTab('cards', this)">Semua Syarat Kartu</button>
         <button id="tabStockBtn" class="tab-btn owner-only hidden" onclick="switchTab('stock', this)">Modal &amp; Stock Beli</button>
         <button id="tabVendBtn" class="tab-btn owner-only hidden" onclick="switchTab('vending', this)">List Vending</button>
@@ -766,7 +766,7 @@
           `);
           if (isOpen) {
             const subRows = a.Cards.map(c => {
-              const gTag = c.Garansi_Slots && c.Garansi_Slots.length
+              const gTag = (IS_OWNER && c.Garansi_Slots && c.Garansi_Slots.length)
                 ? ` <span class="badge buyable" title="Bisa didapat via Garansi 4444">Garansi: ${esc(c.Garansi_Slots.join('/'))}</span>`
                 : '';
               return `
@@ -810,7 +810,7 @@
           cardSort
         );
         document.querySelector('#cardsTable tbody').innerHTML = filteredCards.map(c => {
-          const gTag = c.Garansi_Slots && c.Garansi_Slots.length
+          const gTag = (IS_OWNER && c.Garansi_Slots && c.Garansi_Slots.length)
             ? ` <span class="badge buyable">Garansi: ${esc(c.Garansi_Slots.join('/'))}</span>`
             : '';
           return `
@@ -865,7 +865,7 @@
             <td class="meta">${esc(v.Source)}</td>
           </tr>
         `).join('');
-      } else if (activeTab === 'garansi') {
+      } else if (IS_OWNER && activeTab === 'garansi') {
         const filteredGaransi = sortArr(
           garansiData.filter(g => {
             if (garansiFilter === 'NEED' && g.Missing <= 0) return false;
@@ -946,7 +946,7 @@
         const [collRes, stockRes, garansiRes, vendRes] = await Promise.all([
           fetch(`${COLL_CSV_URL}&_t=${ts}`),
           fetch(`${STOCK_CSV_URL}&_t=${ts}`),
-          fetch(`${GARANSI_CSV_URL}&_t=${ts}`),
+          IS_OWNER ? fetch(`${GARANSI_CSV_URL}&_t=${ts}`) : Promise.resolve(null),
           IS_OWNER ? fetch(`${VEND_CSV_URL}&_t=${ts}`) : Promise.resolve(null),
         ]);
         if (!collRes.ok) throw new Error('HTTP Coll ' + collRes.status);
@@ -1011,7 +1011,7 @@
           }
         }
 
-        if (garansiRes.ok) {
+        if (garansiRes && garansiRes.ok) {
           const gRows = parseCSV(await garansiRes.text());
           const ghIdx = gRows.findIndex(r => r.some(c => c.trim().toUpperCase() === 'SLOT') && r.some(c => c.trim().toUpperCase() === 'CARD'));
           if (ghIdx !== -1) {
