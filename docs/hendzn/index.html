@@ -197,7 +197,7 @@
     <header>
       <div>
         <h1>Hendzn Area Card Collection</h1>
-        <div class="meta">Status Kesiapan Album Collection &amp; Referensi Vending &bull; Live Google Sheets (Snapshot: 2026-12-12 16:30:06)</div>
+        <div class="meta">Status Kesiapan Album Collection &amp; Referensi Vending &bull; Live Google Sheets (Snapshot: 2026-12-12 16:31:38)</div>
       </div>
       <div class="status-row">
         <span id="ownerBadge" class="status-pill owner hidden">Owner Mode (?owner=1)</span>
@@ -379,6 +379,20 @@
         </div>
         <span id="bonusCheckedCount" class="meta">0 / 43 collection dicentang</span>
       </div>
+      <div id="bonusStatGroupRow" class="toolbar">
+        <div class="filter-group">
+          <button class="pill-btn active" onclick="setBonusGroup('ALL', this)">Semua Stat</button>
+          <button class="pill-btn" onclick="setBonusGroup('BASE', this)">Base Stat (STR/AGI/VIT/INT/DEX/LUK)</button>
+          <button class="pill-btn" onclick="setBonusGroup('ATK', this)">ATK &amp; Melee/Pierce</button>
+          <button class="pill-btn" onclick="setBonusGroup('CRIT', this)">Crit &amp; ASPD</button>
+          <button class="pill-btn" onclick="setBonusGroup('RANGED', this)">Ranged / Long Range</button>
+          <button class="pill-btn" onclick="setBonusGroup('MAGIC', this)">MATK &amp; Cast/Heal</button>
+          <button class="pill-btn" onclick="setBonusGroup('HPSP', this)">HP / SP &amp; Recovery</button>
+          <button class="pill-btn" onclick="setBonusGroup('DEF', this)">DEF / Reduce / Resist</button>
+          <button class="pill-btn" onclick="setBonusGroup('ELEM', this)">Dmg Race/Elem/Size/Boss</button>
+          <button class="pill-btn" onclick="setBonusGroup('WEIGHT', this)">Weight</button>
+        </div>
+      </div>
       <div class="bonus-summary-box">
         <div class="kpi-label">Total Bonus Stat Aktif (All Maps Effect)</div>
         <div id="bonusStatChips" class="stat-list">
@@ -420,6 +434,7 @@
     let statusFilter = 'ALL';
     let stockFilter = 'ALL';
     let garansiFilter = 'NEED';
+    let bonusGroup = 'ALL';
     let activeTab = 'albums';
     let albumSort = { key: 'StatusRank', asc: true };
     let cardSort = { key: 'Collection', asc: true };
@@ -593,6 +608,28 @@
       document.querySelectorAll('#garansiFilterRow .pill-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       render();
+    }
+
+    function setBonusGroup(grp, btn) {
+      bonusGroup = grp;
+      document.querySelectorAll('#bonusStatGroupRow .pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    }
+
+    function matchBonusGroup(effects, grp) {
+      if (grp === 'ALL') return true;
+      const txt = effects.join(' | ').toLowerCase();
+      if (grp === 'BASE') return /(str|agi|vit|int|dex|luk|all status)/.test(txt);
+      if (grp === 'ATK') return /(atk|melee|pierce physical|pve final)/.test(txt) && !/long range atk/.test(txt.replace(/atk \+/g, ''));
+      if (grp === 'CRIT') return /(crit|critical|aspd)/.test(txt);
+      if (grp === 'RANGED') return /(ranged|long range)/.test(txt);
+      if (grp === 'MAGIC') return /(matk|pierce magical|casting|delay after cast|sp consumption|healing|magical damage)/.test(txt);
+      if (grp === 'HPSP') return /(maxhp|maxsp|recovery rate|potion)/.test(txt);
+      if (grp === 'DEF') return /(def|mdef|reduce|reduces|decreases|resistance)/.test(txt);
+      if (grp === 'ELEM') return /(increase damage|physical damage against|boss)/.test(txt);
+      if (grp === 'WEIGHT') return /weight/.test(txt);
+      return true;
     }
 
     function sortGaransi(key) {
@@ -879,8 +916,9 @@
         }
 
         const filteredBonus = effectsCatalog.filter(e =>
-          !q || e.Collection.toLowerCase().includes(q) || e.Display_Name.toLowerCase().includes(q) ||
-          e.Effects.some(ef => ef.toLowerCase().includes(q))
+          matchBonusGroup(e.Effects, bonusGroup) &&
+          (!q || e.Collection.toLowerCase().includes(q) || e.Display_Name.toLowerCase().includes(q) ||
+          e.Effects.some(ef => ef.toLowerCase().includes(q)))
         );
         document.querySelector('#bonusTable tbody').innerHTML = filteredBonus.map(e => {
           const isChk = checkedCollections.has(e.Collection);
