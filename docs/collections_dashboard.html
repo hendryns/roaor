@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Card Collection Market Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #171a21;
+      --border: #262b36;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --green: #3fb950;
+      --blue: #58a6ff;
+      --amber: #d29922;
+      --red: #f85149;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    .container { max-width: 1280px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    h1 { margin: 0; font-size: 1.6rem; }
+    .meta { color: var(--muted); font-size: 0.88rem; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .kpi-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.45rem; font-weight: 700; margin-top: 6px; }
+    .kpi-sub { color: var(--muted); font-size: 0.8rem; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .green { color: var(--green); }
+    .blue { color: var(--blue); }
+    .amber { color: var(--amber); }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+    input[type="text"] {
+      flex: 1;
+      min-width: 240px;
+      padding: 10px 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn {
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--blue);
+      color: #0b0e14;
+      border-color: var(--blue);
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 11px 14px; border-bottom: 1px solid var(--border); text-align: left; }
+    th {
+      background: #1d212b;
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    th:hover { color: var(--text); }
+    tr:hover td { background: rgba(88, 166, 255, 0.06); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(88, 166, 255, 0.15);
+      color: var(--blue);
+    }
+    .badge.deal { background: rgba(63, 185, 80, 0.15); color: var(--green); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Card Collection Market Dashboard</h1>
+        <div class="meta">Sumber folder: <code>collections</code> &bull; Diperbarui: 2026-12-11 23:20:31</div>
+      </div>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Total Screenshot</div>
+        <div class="kpi-val blue">7</div>
+        <div class="kpi-sub">Gambar di folder collections</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Total Listing</div>
+        <div class="kpi-val">70</div>
+        <div class="kpi-sub">31 jenis collection unik</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Harga Termurah</div>
+        <div class="kpi-val green">IDR 80,000</div>
+        <div class="kpi-sub" title="Biolab IF &amp; 2F Dungeon Collection">Biolab IF &amp; 2F Dungeon Collection</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Harga Termahal</div>
+        <div class="kpi-val amber">IDR 1,900,000</div>
+        <div class="kpi-sub" title="Biolab F4 Dungeon Collection">Biolab F4 Dungeon Collection</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Rata-Rata Global</div>
+        <div class="kpi-val">IDR 335,266</div>
+        <div class="kpi-sub">Dari seluruh listing</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="Cari nama collection, owner, atau file sumber..." />
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('summary', this)">Summary per Collection (31)</button>
+        <button class="tab-btn" onclick="switchTab('listings', this)">Semua Listing (70)</button>
+      </div>
+    </div>
+
+    <div id="summaryPanel" class="panel">
+      <div class="table-wrap">
+        <table id="summaryTable">
+          <thead>
+            <tr>
+              <th onclick="sortSummary('Collection_Name')">Collection Name</th>
+              <th class="num" onclick="sortSummary('Total_Listing')">Jumlah</th>
+              <th class="num" onclick="sortSummary('Min_Price')">Min (IDR)</th>
+              <th class="num" onclick="sortSummary('Max_Price')">Max (IDR)</th>
+              <th class="num" onclick="sortSummary('Avg_Price')">Rata-rata (IDR)</th>
+              <th class="num" onclick="sortSummary('Spread_Pct')">Spread</th>
+              <th onclick="sortSummary('Cheapest_Owner')">Termurah Oleh</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="listingsPanel" class="panel hidden">
+      <div class="table-wrap">
+        <table id="listingsTable">
+          <thead>
+            <tr>
+              <th onclick="sortListings('Collection_Name')">Collection Name</th>
+              <th class="num" onclick="sortListings('Price_IDR')">Harga (IDR)</th>
+              <th onclick="sortListings('Qty')">Qty</th>
+              <th onclick="sortListings('Owner')">Owner</th>
+              <th onclick="sortListings('Source')">Sumber Gambar</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const summaryData = [{"Collection_Name": "Prontera Culvert Dungeon Collection", "Total_Listing": 8, "Total_Qty": 8, "Min_Price": 170000, "Max_Price": 180000, "Avg_Price": 174862, "Median_Price": 175000, "Spread_Pct": 5.9, "Cheapest_Owner": "Grinding"}, {"Collection_Name": "Prontera Field Collection", "Total_Listing": 4, "Total_Qty": 4, "Min_Price": 105000, "Max_Price": 105000, "Avg_Price": 105000, "Median_Price": 105000, "Spread_Pct": 0.0, "Cheapest_Owner": "WindFlower SnowMoon"}, {"Collection_Name": "Sunken Ship Dungeon Collection", "Total_Listing": 4, "Total_Qty": 4, "Min_Price": 239000, "Max_Price": 325000, "Avg_Price": 268000, "Median_Price": 254000, "Spread_Pct": 36.0, "Cheapest_Owner": "Currents"}, {"Collection_Name": "Mjolnir Dungeon Collection", "Total_Listing": 4, "Total_Qty": 4, "Min_Price": 325000, "Max_Price": 450000, "Avg_Price": 377500, "Median_Price": 367500, "Spread_Pct": 38.5, "Cheapest_Owner": "pagi"}, {"Collection_Name": "Glast Heim Dungeon Collection", "Total_Listing": 4, "Total_Qty": 4, "Min_Price": 350000, "Max_Price": 400000, "Avg_Price": 362500, "Median_Price": 350000, "Spread_Pct": 14.3, "Cheapest_Owner": "Kopiko"}, {"Collection_Name": "Biolab IF & 2F Dungeon Collection", "Total_Listing": 3, "Total_Qty": 3, "Min_Price": 80000, "Max_Price": 85000, "Avg_Price": 81667, "Median_Price": 80000, "Spread_Pct": 6.2, "Cheapest_Owner": "Ronz"}, {"Collection_Name": "Geffen Dungeon Collection", "Total_Listing": 3, "Total_Qty": 3, "Min_Price": 195000, "Max_Price": 275000, "Avg_Price": 223333, "Median_Price": 200000, "Spread_Pct": 41.0, "Cheapest_Owner": "maxim"}, {"Collection_Name": "Payon Dungeon Collection", "Total_Listing": 3, "Total_Qty": 3, "Min_Price": 265000, "Max_Price": 299900, "Avg_Price": 286633, "Median_Price": 295000, "Spread_Pct": 13.2, "Cheapest_Owner": "Vels"}, {"Collection_Name": "Nightmare Clock Tower Dungeon", "Total_Listing": 3, "Total_Qty": 3, "Min_Price": 400000, "Max_Price": 545000, "Avg_Price": 465000, "Median_Price": 450000, "Spread_Pct": 36.2, "Cheapest_Owner": "BabyZee"}, {"Collection_Name": "Lighthalzen Field Collection", "Total_Listing": 3, "Total_Qty": 3, "Min_Price": 550000, "Max_Price": 600000, "Avg_Price": 580000, "Median_Price": 590000, "Spread_Pct": 9.1, "Cheapest_Owner": "Kisaragi"}, {"Collection_Name": "Dewata Field & Dungeon Collection", "Total_Listing": 3, "Total_Qty": 3, "Min_Price": 750000, "Max_Price": 897850, "Avg_Price": 799283, "Median_Price": 750000, "Spread_Pct": 19.7, "Cheapest_Owner": "BabyUnicorn"}, {"Collection_Name": "Payon Field Collection", "Total_Listing": 2, "Total_Qty": 2, "Min_Price": 174999, "Max_Price": 175000, "Avg_Price": 175000, "Median_Price": 175000, "Spread_Pct": 0.0, "Cheapest_Owner": "Kisaragi"}, {"Collection_Name": "Abysslake Dungeon Collection", "Total_Listing": 2, "Total_Qty": 2, "Min_Price": 190000, "Max_Price": 200000, "Avg_Price": 195000, "Median_Price": 195000, "Spread_Pct": 5.3, "Cheapest_Owner": "BossPriok"}, {"Collection_Name": "Anthell Dungeon Collection", "Total_Listing": 2, "Total_Qty": 2, "Min_Price": 200000, "Max_Price": 300000, "Avg_Price": 250000, "Median_Price": 250000, "Spread_Pct": 50.0, "Cheapest_Owner": "Tifannisa"}, {"Collection_Name": "Orc Dungeon Collection", "Total_Listing": 2, "Total_Qty": 2, "Min_Price": 240000, "Max_Price": 240000, "Avg_Price": 240000, "Median_Price": 240000, "Spread_Pct": 0.0, "Cheapest_Owner": "BabyZee"}, {"Collection_Name": "Clock Tower Dungeon Collection", "Total_Listing": 2, "Total_Qty": 2, "Min_Price": 250000, "Max_Price": 315000, "Avg_Price": 282500, "Median_Price": 282500, "Spread_Pct": 26.0, "Cheapest_Owner": "Kisaragi"}, {"Collection_Name": "Beach Dungeon Collection", "Total_Listing": 2, "Total_Qty": 2, "Min_Price": 299999, "Max_Price": 300000, "Avg_Price": 300000, "Median_Price": 300000, "Spread_Pct": 0.0, "Cheapest_Owner": "Blitzkrieg"}, {"Collection_Name": "Comodo Field Collection", "Total_Listing": 2, "Total_Qty": 2, "Min_Price": 300000, "Max_Price": 325000, "Avg_Price": 312500, "Median_Price": 312500, "Spread_Pct": 8.3, "Cheapest_Owner": "Shiden9g"}, {"Collection_Name": "Einbroch Field Collection", "Total_Listing": 2, "Total_Qty": 2, "Min_Price": 400000, "Max_Price": 400000, "Avg_Price": 400000, "Median_Price": 400000, "Spread_Pct": 0.0, "Cheapest_Owner": "BabyZee"}, {"Collection_Name": "Geffen Field Collection", "Total_Listing": 1, "Total_Qty": 1, "Min_Price": 190000, "Max_Price": 190000, "Avg_Price": 190000, "Median_Price": 190000, "Spread_Pct": 0.0, "Cheapest_Owner": "CupuKill"}, {"Collection_Name": "Pyramid Dungeon Collection", "Total_Listing": 1, "Total_Qty": 1, "Min_Price": 275000, "Max_Price": 275000, "Avg_Price": 275000, "Median_Price": 275000, "Spread_Pct": 0.0, "Cheapest_Owner": "Flavius"}, {"Collection_Name": "Sphinx Dungeon Collection", "Total_Listing": 1, "Total_Qty": 1, "Min_Price": 275000, "Max_Price": 275000, "Avg_Price": 275000, "Median_Price": 275000, "Spread_Pct": 0.0, "Cheapest_Owner": "Flavius"}, {"Collection_Name": "Mjolnir Field Collection", "Total_Listing": 1, "Total_Qty": 1, "Min_Price": 285000, "Max_Price": 285000, "Avg_Price": 285000, "Median_Price": 285000, "Spread_Pct": 0.0, "Cheapest_Owner": "Bakuucakar"}, {"Collection_Name": "Field Collection Yuno", "Total_Listing": 1, "Total_Qty": 1, "Min_Price": 300000, "Max_Price": 300000, "Avg_Price": 300000, "Median_Price": 300000, "Spread_Pct": 0.0, "Cheapest_Owner": "Flavius"}, {"Collection_Name": "Morroc Field Collection", "Total_Listing": 1, "Total_Qty": 1, "Min_Price": 300000, "Max_Price": 300000, "Avg_Price": 300000, "Median_Price": 300000, "Spread_Pct": 0.0, "Cheapest_Owner": "Flavius"}, {"Collection_Name": "Yuno Field Collection", "Total_Listing": 1, "Total_Qty": 1, "Min_Price": 325000, "Max_Price": 325000, "Avg_Price": 325000, "Median_Price": 325000, "Spread_Pct": 0.0, "Cheapest_Owner": "Xoujin"}, {"Collection_Name": "Labyrinth Maze Collection", "Total_Listing": 1, "Total_Qty": 1, "Min_Price": 400000, "Max_Price": 400000, "Avg_Price": 400000, "Median_Price": 400000, "Spread_Pct": 0.0, "Cheapest_Owner": "Xianying"}, {"Collection_Name": "Gonyrun Dungeon Collection", "Total_Listing": 1, "Total_Qty": 1, "Min_Price": 450000, "Max_Price": 450000, "Avg_Price": 450000, "Median_Price": 450000, "Spread_Pct": 0.0, "Cheapest_Owner": "WindFlowerSnowMoon"}, {"Collection_Name": "Biolab 3F Dungeon Collection", "Total_Listing": 1, "Total_Qty": 1, "Min_Price": 550000, "Max_Price": 550000, "Avg_Price": 550000, "Median_Price": 550000, "Spread_Pct": 0.0, "Cheapest_Owner": "MartinRomualdez"}, {"Collection_Name": "Louyang Dungeon Collection", "Total_Listing": 1, "Total_Qty": 1, "Min_Price": 750000, "Max_Price": 750000, "Avg_Price": 750000, "Median_Price": 750000, "Spread_Pct": 0.0, "Cheapest_Owner": "BabyUnicorn"}, {"Collection_Name": "Biolab F4 Dungeon Collection", "Total_Listing": 1, "Total_Qty": 1, "Min_Price": 1900000, "Max_Price": 1900000, "Avg_Price": 1900000, "Median_Price": 1900000, "Spread_Pct": 0.0, "Cheapest_Owner": "Kzun"}];
+    const listingsData = [{"Source": "image1.png", "Card_Index": 1, "Collection_Raw": "Prontera Culvert Dungeon Collecti___", "Collection_Name": "Prontera Culvert Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 170000, "Owner": "Grinding", "OCR_Score": 0.77}, {"Source": "image1.png", "Card_Index": 2, "Collection_Raw": "Einbroch Field Collection", "Collection_Name": "Einbroch Field Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 400000, "Owner": "BabyZee", "OCR_Score": 0.8}, {"Source": "image1.png", "Card_Index": 3, "Collection_Raw": "Orc Dungeon Collection", "Collection_Name": "Orc Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 240000, "Owner": "BabyZee", "OCR_Score": 0.88}, {"Source": "image1.png", "Card_Index": 4, "Collection_Raw": "Mjolnir Dungeon Collection", "Collection_Name": "Mjolnir Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 360000, "Owner": "SubZeros", "OCR_Score": 0.9}, {"Source": "image1.png", "Card_Index": 5, "Collection_Raw": "Anthell Dungeon Collection", "Collection_Name": "Anthell Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 300000, "Owner": "SubZeros", "OCR_Score": 0.83}, {"Source": "image1.png", "Card_Index": 6, "Collection_Raw": "Louyang Dungeon Collection", "Collection_Name": "Louyang Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 750000, "Owner": "BabyUnicorn", "OCR_Score": 0.83}, {"Source": "image1.png", "Card_Index": 7, "Collection_Raw": "Labyrinth Maze Collection", "Collection_Name": "Labyrinth Maze Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 400000, "Owner": "Xianying", "OCR_Score": 0.84}, {"Source": "image1.png", "Card_Index": 8, "Collection_Raw": "Dewata Field & Dungeon Collection", "Collection_Name": "Dewata Field & Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 750000, "Owner": "BabyUnicorn", "OCR_Score": 0.85}, {"Source": "image1.png", "Card_Index": 9, "Collection_Raw": "Sunken Ship Dungeon Collection", "Collection_Name": "Sunken Ship Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 325000, "Owner": "pagi", "OCR_Score": 0.84}, {"Source": "image1.png", "Card_Index": 10, "Collection_Raw": "Mjolnir Dungeon Collection", "Collection_Name": "Mjolnir Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 325000, "Owner": "pagi", "OCR_Score": 0.79}, {"Source": "image2.png", "Card_Index": 1, "Collection_Raw": "Orc Dungeon Collection", "Collection_Name": "Orc Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 240000, "Owner": "pagi", "OCR_Score": 0.82}, {"Source": "image2.png", "Card_Index": 2, "Collection_Raw": "Prontera Culvert Dungeon Collecti __", "Collection_Name": "Prontera Culvert Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 170000, "Owner": "Gerhart", "OCR_Score": 0.79}, {"Source": "image2.png", "Card_Index": 3, "Collection_Raw": "Glast Heim Dungeon Collection", "Collection_Name": "Glast Heim Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 350000, "Owner": "Kopiko", "OCR_Score": 0.79}, {"Source": "image2.png", "Card_Index": 4, "Collection_Raw": "Geffen Field Collection", "Collection_Name": "Geffen Field Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 190000, "Owner": "CupuKill", "OCR_Score": 0.83}, {"Source": "image2.png", "Card_Index": 5, "Collection_Raw": "Nightmare Clock Tower Dungeon", "Collection_Name": "Nightmare Clock Tower Dungeon", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 400000, "Owner": "BabyZee", "OCR_Score": 0.82}, {"Source": "image2.png", "Card_Index": 6, "Collection_Raw": "Mjolnir Dungeon Collection", "Collection_Name": "Mjolnir Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 450000, "Owner": "SAYAMASIHSANGGUP", "OCR_Score": 0.81}, {"Source": "image2.png", "Card_Index": 7, "Collection_Raw": "Dewata Field & Dungeon Collection", "Collection_Name": "Dewata Field & Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 750000, "Owner": "Kisaragi", "OCR_Score": 0.71}, {"Source": "image2.png", "Card_Index": 8, "Collection_Raw": "Nightmare Clock Tower Dungeon", "Collection_Name": "Nightmare Clock Tower Dungeon", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 545000, "Owner": "Tulus", "OCR_Score": 0.88}, {"Source": "image2.png", "Card_Index": 9, "Collection_Raw": "Prontera Culvert Dungeon Collecti___", "Collection_Name": "Prontera Culvert Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 175000, "Owner": "Sieeyaa", "OCR_Score": 0.88}, {"Source": "image2.png", "Card_Index": 10, "Collection_Raw": "Prontera Culvert Dungeon Collecti _", "Collection_Name": "Prontera Culvert Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 175000, "Owner": "GiboL", "OCR_Score": 0.76}, {"Source": "image3.png", "Card_Index": 1, "Collection_Raw": "Biolab IF & 2F Dungeon Collection", "Collection_Name": "Biolab IF & 2F Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 80000, "Owner": "Ronz", "OCR_Score": 0.69}, {"Source": "image3.png", "Card_Index": 2, "Collection_Raw": "Einbroch Field Collection", "Collection_Name": "Einbroch Field Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 400000, "Owner": "NARKOBA", "OCR_Score": 0.85}, {"Source": "image3.png", "Card_Index": 3, "Collection_Raw": "Dewata Field & Dungeon Collection", "Collection_Name": "Dewata Field & Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 897850, "Owner": "STRATOCASTER", "OCR_Score": 0.84}, {"Source": "image3.png", "Card_Index": 4, "Collection_Raw": "Geffen Dungeon Collection", "Collection_Name": "Geffen Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 195000, "Owner": "maxim", "OCR_Score": 0.91}, {"Source": "image3.png", "Card_Index": 5, "Collection_Raw": "Biolab IF & 2F Dungeon Collection", "Collection_Name": "Biolab IF & 2F Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 80000, "Owner": "maxim", "OCR_Score": 0.8}, {"Source": "image3.png", "Card_Index": 6, "Collection_Raw": "Biolab 3F Dungeon Collection", "Collection_Name": "Biolab 3F Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 550000, "Owner": "MartinRomualdez", "OCR_Score": 0.86}, {"Source": "image3.png", "Card_Index": 7, "Collection_Raw": "Payon Dungeon Collection", "Collection_Name": "Payon Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 265000, "Owner": "Vels", "OCR_Score": 0.72}, {"Source": "image3.png", "Card_Index": 8, "Collection_Raw": "Biolab IF & 2F Dungeon Collection", "Collection_Name": "Biolab IF & 2F Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 85000, "Owner": "Josephine", "OCR_Score": 0.91}, {"Source": "image3.png", "Card_Index": 9, "Collection_Raw": "Mjolnir Dungeon Collection", "Collection_Name": "Mjolnir Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 375000, "Owner": "Josephine", "OCR_Score": 0.89}, {"Source": "image3.png", "Card_Index": 10, "Collection_Raw": "Beach Dungeon Collection", "Collection_Name": "Beach Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 300000, "Owner": "Josephine", "OCR_Score": 0.68}, {"Source": "image4.png", "Card_Index": 1, "Collection_Raw": "Comodo Field Collection", "Collection_Name": "Comodo Field Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 325000, "Owner": "Josephine", "OCR_Score": 0.8}, {"Source": "image4.png", "Card_Index": 2, "Collection_Raw": "Clock Tower Dungeon Collection", "Collection_Name": "Clock Tower Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 315000, "Owner": "Josephine", "OCR_Score": 0.78}, {"Source": "image4.png", "Card_Index": 3, "Collection_Raw": "Clock Tower Dungeon Collection", "Collection_Name": "Clock Tower Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 250000, "Owner": "Kisaragi", "OCR_Score": 0.86}, {"Source": "image4.png", "Card_Index": 4, "Collection_Raw": "Field Collection Yuno", "Collection_Name": "Field Collection Yuno", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 300000, "Owner": "Flavius", "OCR_Score": 0.87}, {"Source": "image4.png", "Card_Index": 5, "Collection_Raw": "Payon Dungeon Collection", "Collection_Name": "Payon Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 295000, "Owner": "Flavius", "OCR_Score": 0.77}, {"Source": "image4.png", "Card_Index": 6, "Collection_Raw": "Nightmare Clock Tower Dungeon", "Collection_Name": "Nightmare Clock Tower Dungeon", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 450000, "Owner": "Montelion", "OCR_Score": 0.76}, {"Source": "image4.png", "Card_Index": 7, "Collection_Raw": "Biolab F4 Dungeon Collection", "Collection_Name": "Biolab F4 Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 1900000, "Owner": "Kzun", "OCR_Score": 0.8}, {"Source": "image4.png", "Card_Index": 8, "Collection_Raw": "Sunken Ship Dungeon Collection", "Collection_Name": "Sunken Ship Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 239000, "Owner": "Currents", "OCR_Score": 0.83}, {"Source": "image4.png", "Card_Index": 9, "Collection_Raw": "Sunken Ship Dungeon Collection", "Collection_Name": "Sunken Ship Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 240000, "Owner": "Kisaragi", "OCR_Score": 0.89}, {"Source": "image4.png", "Card_Index": 10, "Collection_Raw": "Beach Dungeon Collection", "Collection_Name": "Beach Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 299999, "Owner": "Blitzkrieg", "OCR_Score": 0.81}, {"Source": "image5.png", "Card_Index": 1, "Collection_Raw": "Abysslake Dungeon Collection", "Collection_Name": "Abysslake Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 190000, "Owner": "BossPriok", "OCR_Score": 0.64}, {"Source": "image5.png", "Card_Index": 2, "Collection_Raw": "Prontera Field Collection", "Collection_Name": "Prontera Field Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 105000, "Owner": "WindFlower SnowMoon", "OCR_Score": 0.76}, {"Source": "image5.png", "Card_Index": 3, "Collection_Raw": "Gonyrun Dungeon Collection", "Collection_Name": "Gonyrun Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 450000, "Owner": "WindFlowerSnowMoon", "OCR_Score": 0.86}, {"Source": "image5.png", "Card_Index": 4, "Collection_Raw": "Glast Heim Dungeon Collection", "Collection_Name": "Glast Heim Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 350000, "Owner": "Josephine", "OCR_Score": 0.87}, {"Source": "image5.png", "Card_Index": 5, "Collection_Raw": "Comodo Field Collection", "Collection_Name": "Comodo Field Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 300000, "Owner": "Shiden9g", "OCR_Score": 0.68}, {"Source": "image5.png", "Card_Index": 6, "Collection_Raw": "Prontera Field Collection", "Collection_Name": "Prontera Field Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 105000, "Owner": "Tifannisa", "OCR_Score": 0.84}, {"Source": "image5.png", "Card_Index": 7, "Collection_Raw": "Anthell Dungeon Collection", "Collection_Name": "Anthell Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 200000, "Owner": "Tifannisa", "OCR_Score": 0.82}, {"Source": "image5.png", "Card_Index": 8, "Collection_Raw": "Abysslake Dungeon Collection", "Collection_Name": "Abysslake Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 200000, "Owner": "HocKie", "OCR_Score": 0.87}, {"Source": "image5.png", "Card_Index": 9, "Collection_Raw": "Glast Heim Dungeon Collection", "Collection_Name": "Glast Heim Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 350000, "Owner": "Lanangss", "OCR_Score": 0.92}, {"Source": "image5.png", "Card_Index": 10, "Collection_Raw": "Payon Dungeon Collection", "Collection_Name": "Payon Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 299900, "Owner": "Lanangss", "OCR_Score": 0.78}, {"Source": "image6.png", "Card_Index": 1, "Collection_Raw": "Prontera Culvert Dungeon Collecti___", "Collection_Name": "Prontera Culvert Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 175000, "Owner": "CeceGemoii", "OCR_Score": 0.63}, {"Source": "image6.png", "Card_Index": 2, "Collection_Raw": "Prontera Culvert Dungeon Collecti __", "Collection_Name": "Prontera Culvert Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 174900, "Owner": "Lanangss", "OCR_Score": 0.78}, {"Source": "image6.png", "Card_Index": 3, "Collection_Raw": "Lighthalzen Field Collection", "Collection_Name": "Lighthalzen Field Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 550000, "Owner": "Kisaragi", "OCR_Score": 0.86}, {"Source": "image6.png", "Card_Index": 4, "Collection_Raw": "Geffen Dungeon Collection", "Collection_Name": "Geffen Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 200000, "Owner": "Saidah", "OCR_Score": 0.91}, {"Source": "image6.png", "Card_Index": 5, "Collection_Raw": "Prontera Culvert Dungeon Collecti _", "Collection_Name": "Prontera Culvert Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 179000, "Owner": "Asane", "OCR_Score": 0.76}, {"Source": "image6.png", "Card_Index": 6, "Collection_Raw": "Glast Heim Dungeon Collection", "Collection_Name": "Glast Heim Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 400000, "Owner": "Asane", "OCR_Score": 0.75}, {"Source": "image6.png", "Card_Index": 7, "Collection_Raw": "Prontera Field Collection", "Collection_Name": "Prontera Field Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 105000, "Owner": "Lanangss", "OCR_Score": 0.78}, {"Source": "image6.png", "Card_Index": 8, "Collection_Raw": "Mjolnir Field Collection", "Collection_Name": "Mjolnir Field Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 285000, "Owner": "Bakuucakar", "OCR_Score": 0.88}, {"Source": "image6.png", "Card_Index": 9, "Collection_Raw": "Sunken Ship Dungeon Collection", "Collection_Name": "Sunken Ship Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 268000, "Owner": "AromaDuit", "OCR_Score": 0.86}, {"Source": "image6.png", "Card_Index": 10, "Collection_Raw": "Payon Field Collection", "Collection_Name": "Payon Field Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 174999, "Owner": "Kisaragi", "OCR_Score": 0.77}, {"Source": "image7.png", "Card_Index": 1, "Collection_Raw": "Payon Field Collection", "Collection_Name": "Payon Field Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 175000, "Owner": "Flavius", "OCR_Score": 0.73}, {"Source": "image7.png", "Card_Index": 2, "Collection_Raw": "Yuno Field Collection", "Collection_Name": "Yuno Field Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 325000, "Owner": "Xoujin", "OCR_Score": 0.82}, {"Source": "image7.png", "Card_Index": 3, "Collection_Raw": "Prontera Field Collection", "Collection_Name": "Prontera Field Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 105000, "Owner": "Flavius", "OCR_Score": 0.78}, {"Source": "image7.png", "Card_Index": 4, "Collection_Raw": "Prontera Culvert Dungeon Collecti___", "Collection_Name": "Prontera Culvert Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 180000, "Owner": "Josephine", "OCR_Score": 0.69}, {"Source": "image7.png", "Card_Index": 5, "Collection_Raw": "Geffen Dungeon Collection", "Collection_Name": "Geffen Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 275000, "Owner": "Flavius", "OCR_Score": 0.73}, {"Source": "image7.png", "Card_Index": 6, "Collection_Raw": "Morroc Field Collection", "Collection_Name": "Morroc Field Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 300000, "Owner": "Flavius", "OCR_Score": 0.85}, {"Source": "image7.png", "Card_Index": 7, "Collection_Raw": "Pyramid Dungeon Collection", "Collection_Name": "Pyramid Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 275000, "Owner": "Flavius", "OCR_Score": 0.81}, {"Source": "image7.png", "Card_Index": 8, "Collection_Raw": "Sphinx Dungeon Collection", "Collection_Name": "Sphinx Dungeon Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 275000, "Owner": "Flavius", "OCR_Score": 0.8}, {"Source": "image7.png", "Card_Index": 9, "Collection_Raw": "Lighthalzen Field Collection", "Collection_Name": "Lighthalzen Field Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 590000, "Owner": "Flavius", "OCR_Score": 0.89}, {"Source": "image7.png", "Card_Index": 10, "Collection_Raw": "Lighthalzen Field Collection", "Collection_Name": "Lighthalzen Field Collection", "Grade": "nonGrade", "Qty": 1, "Price_IDR": 600000, "Owner": "ikywrjjkln", "OCR_Score": 0.83}];
+    let summarySort = { key: 'Total_Listing', asc: false };
+    let listingsSort = { key: 'Price_IDR', asc: true };
+
+    const fmtIDR = (n) => 'IDR ' + Number(n).toLocaleString('en-US');
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('summaryPanel').classList.toggle('hidden', tab !== 'summary');
+      document.getElementById('listingsPanel').classList.toggle('hidden', tab !== 'listings');
+    }
+
+    function sortSummary(key) {
+      summarySort = { key, asc: summarySort.key === key ? !summarySort.asc : (key === 'Collection_Name' || key === 'Cheapest_Owner') };
+      renderTables();
+    }
+
+    function sortListings(key) {
+      listingsSort = { key, asc: listingsSort.key === key ? !listingsSort.asc : true };
+      renderTables();
+    }
+
+    function sortArr(arr, cfg) {
+      return [...arr].sort((a, b) => {
+        const va = a[cfg.key], vb = b[cfg.key];
+        const cmp = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb));
+        return cfg.asc ? cmp : -cmp;
+      });
+    }
+
+    function renderTables() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+
+      const sumFiltered = sortArr(
+        summaryData.filter(r => !q || r.Collection_Name.toLowerCase().includes(q) || r.Cheapest_Owner.toLowerCase().includes(q)),
+        summarySort
+      );
+      document.querySelector('#summaryTable tbody').innerHTML = sumFiltered.map(r => `
+        <tr>
+          <td><strong>${esc(r.Collection_Name)}</strong></td>
+          <td class="num"><span class="badge">${r.Total_Listing}</span></td>
+          <td class="num green"><strong>${fmtIDR(r.Min_Price)}</strong></td>
+          <td class="num">${fmtIDR(r.Max_Price)}</td>
+          <td class="num">${fmtIDR(r.Avg_Price)}</td>
+          <td class="num"><span class="badge ${r.Spread_Pct >= 30 ? 'deal' : ''}">${r.Spread_Pct}%</span></td>
+          <td>${esc(r.Cheapest_Owner)}</td>
+        </tr>
+      `).join('');
+
+      const listFiltered = sortArr(
+        listingsData.filter(r => !q || r.Collection_Name.toLowerCase().includes(q) || r.Owner.toLowerCase().includes(q) || r.Source.toLowerCase().includes(q)),
+        listingsSort
+      );
+      document.querySelector('#listingsTable tbody').innerHTML = listFiltered.map(r => `
+        <tr>
+          <td>${esc(r.Collection_Name)}</td>
+          <td class="num green"><strong>${fmtIDR(r.Price_IDR)}</strong></td>
+          <td class="num">${r.Qty}</td>
+          <td>${esc(r.Owner)}</td>
+          <td class="meta">${esc(r.Source)} (#${r.Card_Index})</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('searchInput').addEventListener('input', renderTables);
+    renderTables();
+  </script>
+</body>
+</html>

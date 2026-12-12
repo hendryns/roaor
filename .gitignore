@@ -1,0 +1,8 @@
+# Abaikan semua file lokal secara default (skrip Python, gambar, CSV mentah, venv)
+*
+
+# Hanya publish folder docs/ (tampilan HTML publik) dan .gitignore
+!.gitignore
+!docs/
+!docs/*/
+!docs/**
