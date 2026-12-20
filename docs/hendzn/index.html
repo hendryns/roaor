@@ -197,7 +197,7 @@
     <header>
       <div>
         <h1>Hendzn Area Card Collection</h1>
-        <div class="meta">Status Kesiapan Album Collection &amp; Referensi Vending &bull; Live Google Sheets (Snapshot: 2026-12-20 13:09:49)</div>
+        <div class="meta">Status Kesiapan Album Collection &amp; Referensi Vending &bull; Live Google Sheets (Snapshot: 2026-12-20 13:10:50)</div>
       </div>
       <div class="status-row">
         <span id="ownerBadge" class="status-pill owner hidden">Owner Mode (?owner=1)</span>
@@ -557,6 +557,8 @@
       let readyCount = 0, buyableCount = 0;
       const rankMap = { READY: 0, BUYABLE: 1, INCOMPLETE: 2 };
 
+      const effectsMap = new Map(effectsCatalog.map(e => [e.Collection.toUpperCase(), e.Effects || []]));
+
       for (const [coll, list] of groups.entries()) {
         let needSum = 0, haveSum = 0, estBuyCost = 0, estModalStok = 0, allBuyable = true;
         const missingList = [];
@@ -581,10 +583,12 @@
         const buyCostVal = (missingList.length > 0 && allBuyable) ? estBuyCost : (status === 'READY' ? 0 : null);
         const floorCost = buyCostVal !== null ? (estModalStok + buyCostVal) : null;
         const mkt = marketSummaryMap[coll.toUpperCase()] || null;
+        const effList = effectsMap.get(coll.toUpperCase()) || [];
 
         albumsData.push({
           Collection: coll,
           Cards: list,
+          Effects: effList,
           Total_Need: needSum,
           Total_Have: haveSum,
           Progress_Pct: pct,
@@ -804,7 +808,9 @@
           albumsData.filter(a => {
             if (statusFilter !== 'ALL' && a.Status !== statusFilter) return false;
             if (!q) return true;
-            return a.Collection.toLowerCase().includes(q) || a.Cards.some(c => c.Card.toLowerCase().includes(q));
+            return a.Collection.toLowerCase().includes(q)
+              || a.Cards.some(c => c.Card.toLowerCase().includes(q))
+              || a.Effects.some(ef => ef.toLowerCase().includes(q));
           }),
           albumSort
         );
@@ -827,9 +833,13 @@
                 : `IDR ${fmtK(a.Market_Min_IDR)}–${fmtK(a.Market_Max_IDR)} <span class="meta">(${a.Market_Count})</span>`)
             : '<span class="meta">-</span>';
 
+          const effBadges = a.Effects.length
+            ? `<div style="margin-top:4px">${a.Effects.map(ef => `<span class="eff-tag">${esc(ef)}</span>`).join('')}</div>`
+            : '';
+
           albumRowsHtml.push(`
             <tr class="album-row" onclick="toggleAlbum('${esc(a.Collection).replace(/'/g, "\\'")}')">
-              <td><strong>${isOpen ? '▾' : '▸'} ${esc(a.Collection)}</strong></td>
+              <td><strong>${isOpen ? '▾' : '▸'} ${esc(a.Collection)}</strong>${effBadges}</td>
               <td>${statusBadge(a.Status)}</td>
               <td>
                 <div class="prog-wrap">
