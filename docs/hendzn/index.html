@@ -197,7 +197,7 @@
     <header>
       <div>
         <h1>Hendzn Area Card Collection</h1>
-        <div class="meta">Status Kesiapan Album Collection &amp; Referensi Vending &bull; Live Google Sheets (Snapshot: 2026-12-20 13:10:50)</div>
+        <div class="meta">Status Kesiapan Album Collection &amp; Referensi Vending &bull; Live Google Sheets (Snapshot: 2026-12-20 13:12:56)</div>
       </div>
       <div class="status-row">
         <span id="ownerBadge" class="status-pill owner hidden">Owner Mode (?owner=1)</span>
@@ -833,13 +833,9 @@
                 : `IDR ${fmtK(a.Market_Min_IDR)}–${fmtK(a.Market_Max_IDR)} <span class="meta">(${a.Market_Count})</span>`)
             : '<span class="meta">-</span>';
 
-          const effBadges = a.Effects.length
-            ? `<div style="margin-top:4px">${a.Effects.map(ef => `<span class="eff-tag">${esc(ef)}</span>`).join('')}</div>`
-            : '';
-
           albumRowsHtml.push(`
             <tr class="album-row" onclick="toggleAlbum('${esc(a.Collection).replace(/'/g, "\\'")}')">
-              <td><strong>${isOpen ? '▾' : '▸'} ${esc(a.Collection)}</strong>${effBadges}</td>
+              <td><strong>${isOpen ? '▾' : '▸'} ${esc(a.Collection)}</strong></td>
               <td>${statusBadge(a.Status)}</td>
               <td>
                 <div class="prog-wrap">
@@ -856,6 +852,9 @@
             </tr>
           `);
           if (isOpen) {
+            const effBox = a.Effects.length
+              ? `<div style="margin-bottom:10px"><span class="meta" style="margin-right:6px">All Maps Effect:</span>${a.Effects.map(ef => `<span class="eff-tag">${esc(ef)}</span>`).join('')}</div>`
+              : '';
             const subRows = a.Cards.map(c => {
               const gTag = (IS_OWNER && c.Garansi_Slots && c.Garansi_Slots.length)
                 ? ` <span class="badge buyable" title="Bisa didapat via Garansi 4444">Garansi: ${esc(c.Garansi_Slots.join('/'))}</span>`
@@ -875,6 +874,7 @@
             albumRowsHtml.push(`
               <tr class="detail-row">
                 <td colspan="${colSpan}">
+                  ${effBox}
                   <table class="subtable">
                     <thead>
                       <tr>
